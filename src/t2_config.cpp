@@ -47,7 +47,6 @@ T2State state {
 	false,
 	false,
 	false,
-	false,
 	false
 };
 
@@ -217,7 +216,6 @@ void readBootArguments() {
 	state.noAcmFix = hasBootFlag("-t2noacmfix");
 	state.noApBoardFix = hasBootFlag("-t2noapboardfix");
 	state.noVfsFix = hasBootFlag("-t2novfs");
-	state.enableCsPage = hasBootFlag("-t2cspage");
 
 	char bridgeBuf[sizeof(state.activeBridgeModel)] {};
 	if (PE_parse_boot_argn("t2tahoe-bridge", bridgeBuf, sizeof(bridgeBuf)) && bridgeBuf[0] != '\0') {

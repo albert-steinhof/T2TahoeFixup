@@ -86,12 +86,9 @@ struct PatchedCacheEntry {
 
 using t_vfsContextKernel = vfs_context_t (*)(void);
 using t_namei = int (*)(void *ndp);
-using t_csValidatePage = void (*)(vnode_t vp, void *pager, uint64_t page_offset, const void *data,
-                                  int *cs_validated, int *cs_tainted, int *cs_nx);
 
 t_vfsContextKernel fnVfsContextKernel = nullptr;
 t_namei orgNamei = nullptr;
-t_csValidatePage orgCsValidatePage = nullptr;
 
 ShadowSlot sShadowSlots[kShadowSlotCount] {};
 PatchedCacheEntry sPatchedCache[kPatchedCacheCount] {};
@@ -706,144 +703,6 @@ int hookNamei(void *rawNdp) {
 	return orgNamei(rawNdp);
 }
 
-struct Stage2Site {
-	const char *name;
-	const uint8_t *prefix;
-	size_t prefixLen;
-	size_t gap;
-	const uint8_t *suffix;
-	size_t suffixLen;
-};
-
-constexpr uint8_t kFwPrefix[] = {
-	0x55, 0x48, 0x89, 0xe5, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x81, 0xec
-};
-constexpr uint8_t kFwSuffix[] = { 0x49, 0x89, 0xd4, 0x49, 0x89, 0xfd };
-constexpr uint8_t kRomPrefix[] = {
-	0x55, 0x48, 0x89, 0xe5, 0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x53, 0x49, 0x89, 0xd6, 0x49, 0x89, 0xff
-};
-constexpr uint8_t kManifestPrefix[] = {
-	0x55, 0x48, 0x89, 0xe5, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x83, 0xec,
-	0x18, 0x48, 0x89, 0xd3, 0x49, 0x89, 0xff
-};
-constexpr uint8_t kMsuPrefix[] = {
-	0x55, 0x48, 0x89, 0xe5, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x81, 0xec
-};
-constexpr uint8_t kMsuSuffix[] = { 0x48, 0x89, 0x95, 0x20 };
-constexpr uint8_t kMsuCleanupPrefix[] = {
-	0x55, 0x48, 0x89, 0xe5, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x83, 0xec,
-	0x18, 0x49, 0x89, 0xff
-};
-
-constexpr Stage2Site kStage2Sites[] = {
-	{ "OSIUpdateFirmwareElement",               kFwPrefix,         sizeof(kFwPrefix),         4, kFwSuffix,  sizeof(kFwSuffix)  },
-	{ "OSIVerifyROMElement",                    kRomPrefix,        sizeof(kRomPrefix),        0, nullptr,    0                  },
-	{ "OSIInstallPersonalizedManifestsElement", kManifestPrefix,   sizeof(kManifestPrefix),   0, nullptr,    0                  },
-	{ "OSIMSUInstallElement",                   kMsuPrefix,        sizeof(kMsuPrefix),        4, kMsuSuffix, sizeof(kMsuSuffix) },
-	{ "OSIMSUCleanupElement",                   kMsuCleanupPrefix, sizeof(kMsuCleanupPrefix), 0, nullptr,    0                  },
-};
-
-bool isStage2BinaryVnode(vnode_t vp) {
-	static constexpr const char *kTargets[] = {
-		"OSInstaller", "osinstallersetupd", "OSUpdateAssistant",
-		"osupdateassistd", "UpdateBrain", "MobileSoftwareUpdate"
-	};
-	const char *vname = vnode_getname(vp);
-	if (!vname)
-		return false;
-
-	bool match = false;
-	for (const char *t : kTargets) {
-		if (strstr(vname, t) != nullptr) {
-			match = true;
-			break;
-		}
-	}
-	vnode_putname(vname);
-	return match;
-}
-
-bool isStage2CallerProc() {
-	char procName[32] {};
-	proc_selfname(procName, sizeof(procName));
-	procName[sizeof(procName) - 1] = '\0';
-	if (strcmp(procName, "installer") == 0)
-		return true;
-
-	static constexpr const char *kProcs[] = {
-		"OSInstaller", "osinstall", "OSUpdateAssistant",
-		"osupdateassist", "UpdateBrain", "MobileSoftwareUpdate"
-	};
-	for (const char *p : kProcs) {
-		if (strstr(procName, p) != nullptr)
-			return true;
-	}
-	return false;
-}
-
-bool performStage2Replacements(vnode_t vp, const void *pageData, size_t pageSize) {
-	if (!vp || !pageData || pageSize < 16 || state.isNativeSupported || state.isDormant)
-		return false;
-
-	if (!isStage2CallerProc() || !isStage2BinaryVnode(vp))
-		return false;
-
-	auto *bytes = static_cast<uint8_t *>(const_cast<void *>(pageData));
-	bool patchedAny = false;
-
-	for (size_t off = 0; off + 16 <= pageSize; ++off) {
-		bool isPatchedStub = (bytes[off] == 0xb0 && bytes[off + 1] == 0x01 && bytes[off + 2] == 0xc3);
-		bool isPrologue = (bytes[off] == 0x55);
-		if (!isPatchedStub && !isPrologue)
-			continue;
-
-		for (const auto &site : kStage2Sites) {
-			size_t totalLen = site.prefixLen + site.gap + site.suffixLen;
-			if (off + totalLen > pageSize)
-				continue;
-
-			bool prefixMatch = isPatchedStub
-			                       ? (memcmp(bytes + off + 3, site.prefix + 3, site.prefixLen - 3) == 0)
-			                       : (memcmp(bytes + off, site.prefix, site.prefixLen) == 0);
-			if (!prefixMatch)
-				continue;
-
-			if (site.suffixLen > 0 &&
-			    memcmp(bytes + off + site.prefixLen + site.gap, site.suffix, site.suffixLen) != 0) {
-				continue;
-			}
-
-			patchedAny = true;
-			if (isPatchedStub)
-				continue;
-
-			MachInfo::setKernelWriting(true, KernelPatcher::kernelWriteLock);
-			bytes[off] = 0xb0;
-			bytes[off + 1] = 0x01;
-			bytes[off + 2] = 0xc3;
-			MachInfo::setKernelWriting(false, KernelPatcher::kernelWriteLock);
-
-			SYSLOG("t2fixup", "Stage 2: patched -[%s runReturningError:] (b0 01 c3) at offset 0x%zx",
-			       site.name, off);
-		}
-	}
-
-	return patchedAny;
-}
-
-void hookCsValidatePage(vnode_t vp, void *pager, uint64_t pageOffset, const void *data,
-                        int *csValidated, int *csTainted, int *csNx) {
-	if (orgCsValidatePage)
-		orgCsValidatePage(vp, pager, pageOffset, data, csValidated, csTainted, csNx);
-
-	if (performStage2Replacements(vp, data, PAGE_SIZE)) {
-		if (csValidated)
-			*csValidated = 1;
-		if (csTainted)
-			*csTainted = 0;
-	}
-}
-
 } // namespace
 
 void installVfsHooks(KernelPatcher &patcher) {
@@ -856,19 +715,6 @@ void installVfsHooks(KernelPatcher &patcher) {
 		sManifestLock = IOLockAlloc();
 		if (!sManifestLock)
 			SYSLOG("t2fixup", "Failed to allocate manifest mutex; BuildManifest patching disabled");
-	}
-
-	if (state.enableCsPage) {
-		KernelPatcher::RouteRequest csReq("_cs_validate_page", hookCsValidatePage, orgCsValidatePage);
-		if (patcher.routeMultipleLong(KernelPatcher::KernelID, &csReq, 1)) {
-			SYSLOG("t2fixup", "Stage 2 cs_validate_page route installed (-t2cspage)");
-		} else {
-			SYSLOG("t2fixup", "Failed to route _cs_validate_page (%d)", patcher.getError());
-			patcher.clearError();
-			orgCsValidatePage = nullptr;
-		}
-	} else {
-		SYSLOG("t2fixup", "Stage 2 cs_validate_page route disabled by default (use -t2cspage to enable)");
 	}
 
 	fnVfsContextKernel = reinterpret_cast<t_vfsContextKernel>(

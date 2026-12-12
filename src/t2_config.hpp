@@ -25,7 +25,6 @@ struct T2State {
 	bool noAcmFix;
 	bool noApBoardFix;
 	bool noVfsFix;
-	bool enableCsPage;
 };
 
 extern T2State state;

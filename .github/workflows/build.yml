@@ -87,7 +87,7 @@ jobs:
           BOOT_ARGS = [
               "-t2tahoefixupoff", "-t2off", "-t2tahoefixupdbg", "-t2dbg",
               "-t2tahoefixupbeta", "-t2beta", "-t2tahoeforce", "-t2tahoedormant",
-              "-t2noacmfix", "-t2noapboardfix", "-t2novfs", "-t2cspage",
+              "-t2noacmfix", "-t2noapboardfix", "-t2novfs",
               "-liludbgall", "t2tahoe-bridge", "t2tahoe-board",
           ]
 
@@ -161,6 +161,7 @@ jobs:
               assert BUILD_TAG.encode("ascii") in binary, f"missing build tag {BUILD_TAG}"
               assert b"AppleImage4" not in binary and b"image4_trust" not in binary
               assert b"_vnode_lookupat" not in binary and b"_vnode_lookup\0" not in binary
+              assert b"_cs_validate_page" not in binary and b"-t2cspage" not in binary
               print(f"{cfg}: verified OK (version={BUILD_VERSION}, build={BUILD_TAG}, {len(ids)} board IDs, {len(models)} bridge models)")
           PY
 
