@@ -562,6 +562,85 @@ void testSpanAndBufferBoundaries() {
 	assert(!t2fixup::joinRelativeVfsPath("/a", "b", joinShort, sizeof(joinShort)));
 }
 
+void testVfsNameiAndProcessAliasPolicy() {
+	using t2fixup::isReadOnlyManifestNameiOp;
+	using t2fixup::isVfsManifestAliasProcess;
+
+	constexpr uint32_t kCreate = 1U;
+	constexpr uint32_t kDelete = 2U;
+	constexpr uint32_t kRename = 3U;
+
+	// Non-mutating LOOKUP path operations must be allowed (even with unrelated upper cn_nameiop bits).
+	assert(isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, t2fixup::kPathOpLookup));
+	assert(isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, t2fixup::kPathOpOpen));
+	assert(isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, t2fixup::kPathOpAccess));
+	assert(isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, t2fixup::kPathOpReadlink));
+	assert(isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, t2fixup::kPathOpGetattr));
+	assert(isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, t2fixup::kPathOpCopyfile));
+	assert(isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, t2fixup::kPathOpGetxattr));
+	assert(isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, t2fixup::kPathOpListxattr));
+	assert(isReadOnlyManifestNameiOp(0x100U | t2fixup::kNameiOpLookup, t2fixup::kPathOpOpen));
+
+	// CREATE, DELETE, and RENAME must never be intercepted regardless of ni_op.
+	assert(!isReadOnlyManifestNameiOp(kCreate, t2fixup::kPathOpOpen));
+	assert(!isReadOnlyManifestNameiOp(kCreate, 5U)); // OP_LINK used by vn_open_auth(O_CREAT)
+	assert(!isReadOnlyManifestNameiOp(kDelete, 6U)); // OP_UNLINK
+	assert(!isReadOnlyManifestNameiOp(kDelete, t2fixup::kPathOpLookup));
+	assert(!isReadOnlyManifestNameiOp(kRename, 7U)); // OP_RENAME
+	assert(!isReadOnlyManifestNameiOp(kRename, t2fixup::kPathOpLookup));
+	assert(!isReadOnlyManifestNameiOp(0x100U | kCreate, t2fixup::kPathOpOpen));
+
+	// Mutating LOOKUP operations (SETATTR/TRUNCATE/SETXATTR/REMOVEXATTR/EXCHANGEDATA/FSCTL/etc.)
+	// must also be rejected so chmod/chown/truncate/setxattr never redirect onto another model's ticket.
+	assert(!isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, 1U));  // OP_MOUNT
+	assert(!isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, 2U));  // OP_UNMOUNT
+	assert(!isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, 5U));  // OP_LINK
+	assert(!isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, 6U));  // OP_UNLINK
+	assert(!isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, 7U));  // OP_RENAME
+	assert(!isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, 17U)); // OP_SETATTR
+	assert(!isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, 18U)); // OP_TRUNCATE
+	assert(!isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, 20U)); // OP_MKDIR
+	assert(!isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, 21U)); // OP_RMDIR
+	assert(!isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, 23U)); // OP_EXCHANGEDATA
+	assert(!isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, 25U)); // OP_FSCTL
+	assert(!isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, 27U)); // OP_SETXATTR
+	assert(!isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, 28U)); // OP_REMOVEXATTR
+	assert(!isReadOnlyManifestNameiOp(t2fixup::kNameiOpLookup, 30U)); // OP_MAXOP
+
+	// Package and archive extractors must be excluded from VFS manifest aliasing.
+	assert(!isVfsManifestAliasProcess("system_installd"));
+	assert(!isVfsManifestAliasProcess("installd"));
+	assert(!isVfsManifestAliasProcess("shove"));
+	assert(!isVfsManifestAliasProcess("pkgutil"));
+	assert(!isVfsManifestAliasProcess("osinstallersetupd"));
+	assert(!isVfsManifestAliasProcess("InstallAssistant"));
+	assert(!isVfsManifestAliasProcess("startosinstall"));
+	assert(!isVfsManifestAliasProcess("installer"));
+	assert(!isVfsManifestAliasProcess("bsdtar"));
+	assert(!isVfsManifestAliasProcess("ditto"));
+	assert(!isVfsManifestAliasProcess("softwareupdated"));
+	assert(!isVfsManifestAliasProcess("mobileassetd"));
+	assert(!isVfsManifestAliasProcess("package_script_service"));
+	assert(!isVfsManifestAliasProcess("package_script_s"));
+	assert(!isVfsManifestAliasProcess("ArchiveService"));
+
+	// Stage 2 / Cryptex / boot processes must remain VFS-scoped, including bootinstalld
+	// whose name contains the "installd" substring.
+	assert(isVfsManifestAliasProcess("bootinstalld"));
+	assert(isVfsManifestAliasProcess("UpdateBrainService"));
+	assert(isVfsManifestAliasProcess("com.apple.Mobile"));
+	assert(isVfsManifestAliasProcess("com.apple.MobileSoftwareUpdate.CryptegraftService"));
+	assert(isVfsManifestAliasProcess("CryptegraftService"));
+	assert(isVfsManifestAliasProcess("OSInstaller"));
+	assert(isVfsManifestAliasProcess("OSISetup"));
+	assert(isVfsManifestAliasProcess("CleanupPreparePathService"));
+	assert(isVfsManifestAliasProcess("ramrod"));
+	assert(isVfsManifestAliasProcess("cryptexd"));
+	assert(isVfsManifestAliasProcess("cryptexctl"));
+	assert(isVfsManifestAliasProcess("kernel_task"));
+	assert(isVfsManifestAliasProcess("mount_apfs"));
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -576,6 +655,7 @@ int main(int argc, char **argv) {
 	testBuildManifestProcessPolicy();
 	testSecureBootNvramKeyClassification();
 	testSpanAndBufferBoundaries();
+	testVfsNameiAndProcessAliasPolicy();
 	printf("All synthetic manifest tests passed.\n");
 
 	if (argc >= 3 && strcmp(argv[1], "--patch-file") == 0) {

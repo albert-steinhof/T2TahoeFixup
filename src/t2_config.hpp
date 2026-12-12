@@ -34,8 +34,6 @@ void checkNativeSupport();
 
 bool isNativeTahoeBoardId(const char *boardId, size_t len);
 bool isInstallerProcess(const char *name);
-bool isStage1UnarchiveProcess(const char *name);
-bool isStage2UpdateProcess(const char *name);
 
 inline char asciiLower(char c) {
 	return (c >= 'A' && c <= 'Z') ? static_cast<char>(c + ('a' - 'A')) : c;

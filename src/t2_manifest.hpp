@@ -64,6 +64,24 @@ bool isDroppedApBoardId(uint32_t boardId);
 bool isDroppedBridgeModel(const char *model, size_t len);
 bool isApBoardIdSpoofProcess(const char *procName);
 bool isBuildManifestPatchProcess(const char *procName);
+bool isStage1UnarchiveProcess(const char *procName);
+bool isStage2UpdateProcess(const char *procName);
+bool isVfsManifestAliasProcess(const char *procName);
+
+// XNU bsd/sys/vnode.h componentname operation mask and enum path_operation
+// values verified against macOS 26.7.3 (XNU 25.6.0 KDK).
+constexpr uint32_t kNameiOpLookup = 0U;
+constexpr uint32_t kNameiOpMask = 0x3U;
+constexpr uint32_t kPathOpLookup = 0U;
+constexpr uint32_t kPathOpOpen = 4U;
+constexpr uint32_t kPathOpAccess = 13U;
+constexpr uint32_t kPathOpReadlink = 15U;
+constexpr uint32_t kPathOpGetattr = 16U;
+constexpr uint32_t kPathOpCopyfile = 19U;
+constexpr uint32_t kPathOpGetxattr = 26U;
+constexpr uint32_t kPathOpListxattr = 29U;
+
+bool isReadOnlyManifestNameiOp(uint32_t cnNameiop, uint32_t niOp);
 
 } // namespace t2fixup
 

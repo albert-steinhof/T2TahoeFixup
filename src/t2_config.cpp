@@ -100,52 +100,9 @@ constexpr const char *kInstallerTargets[] = {
 	"Install macOS",
 };
 
-constexpr const char *kStage1UnarchiveTargets[] = {
-	"osinstallersetup",
-	"InstallAssistant",
-	"startosinstall",
-	"installer",
-	"bsdtar",
-	"tar",
-	"ditto",
-	"softwareupdated",
-	"mobileassetd",
-	"package_script_",
-	"bom",
-	"ArchiveService",
-	"com.apple.Archiv",
-};
-
-constexpr const char *kStage2UpdateTargets[] = {
-	"UpdateBrain",
-	"com.apple.Mobile",
-	"Cryptegraft",
-	"cryptegraft",
-	"OSInstaller",
-	"OSISetup",
-	"bridgeosupdated",
-	"bridgeOSUpdate",
-	"mount_apfs",
-	"apfs_mount",
-	"bootinstalld",
-	"CleanupPrepare",
-	"ramrod",
-	"kernel_task",
-};
-
 bool hasBootFlag(const char *arg) {
 	char dummy[8] {};
 	return PE_parse_boot_argn(arg, dummy, sizeof(dummy));
-}
-
-bool containsAnySubstring(const char *haystack, const char *const *needles, size_t count) {
-	if (!haystack || haystack[0] == '\0')
-		return false;
-	for (size_t i = 0; i < count; ++i) {
-		if (strstr(haystack, needles[i]) != nullptr)
-			return true;
-	}
-	return false;
 }
 
 bool iequalsN(const char *a, const char *b, size_t n) {
@@ -329,16 +286,6 @@ bool isInstallerProcess(const char *name) {
 			return true;
 	}
 	return false;
-}
-
-bool isStage1UnarchiveProcess(const char *name) {
-	return containsAnySubstring(name, kStage1UnarchiveTargets,
-	                            sizeof(kStage1UnarchiveTargets) / sizeof(kStage1UnarchiveTargets[0]));
-}
-
-bool isStage2UpdateProcess(const char *name) {
-	return containsAnySubstring(name, kStage2UpdateTargets,
-	                            sizeof(kStage2UpdateTargets) / sizeof(kStage2UpdateTargets[0]));
 }
 
 } // namespace t2fixup
