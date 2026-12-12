@@ -71,7 +71,7 @@ void updateRegistryPath(const char *path, OSData *bridgeData, OSData *boardData,
 		++bridgeSwaps;
 	if (entry->setProperty("BridgeOSHardwareModel", bridgeData))
 		++bridgeSwaps;
-	if (entry->setProperty("board-id", boardData))
+	if (state.spoofBoardId && entry->setProperty("board-id", boardData))
 		++boardSwaps;
 	entry->release();
 }
@@ -99,7 +99,7 @@ void applyIOServiceProperties(IORegistryEntry *entry) {
 		applyPropertyPreservingType(entry, "bridge-model", bridgeData, bridgeStr);
 		applyPropertyPreservingType(entry, "BridgeOSHardwareModel", bridgeData, bridgeStr);
 		applyPropertyPreservingType(entry, "target-type", bridgeData, bridgeStr);
-		if (entry->getProperty("board-id") != nullptr)
+		if (state.spoofBoardId && entry->getProperty("board-id") != nullptr)
 			applyPropertyPreservingType(entry, "board-id", boardData, boardStr);
 		entry->setProperty("DeviceClass", bridgeStr);
 	}
@@ -275,17 +275,22 @@ Fn routeSysctlHandler(KernelPatcher &patcher, Fn targetHandler, Fn hookHandler) 
 }
 
 template <typename T>
-T *publishCachedObject(T **slot, T *fresh) {
+LIBKERN_RETURNS_NOT_RETAINED T *publishCachedObject(T **slot, LIBKERN_CONSUMED T *fresh) {
 	if (!fresh)
 		return nullptr;
 	T *expected = nullptr;
-	if (__atomic_compare_exchange_n(slot, &expected, fresh, false, __ATOMIC_RELEASE, __ATOMIC_ACQUIRE))
+	if (__atomic_compare_exchange_n(slot, &expected, fresh, false, __ATOMIC_RELEASE, __ATOMIC_ACQUIRE)) {
+#ifdef __clang_analyzer__
+		// Clang's RetainCount checker does not model __atomic_compare_exchange_n escaping fresh into *slot.
+		*slot = fresh;
+#endif
 		return fresh;
+	}
 	fresh->release();
 	return expected;
 }
 
-OSData *getCachedSpoofApBoardData(uint32_t targetBoardId, unsigned int outLen) {
+LIBKERN_RETURNS_NOT_RETAINED OSData *getCachedSpoofApBoardData(uint32_t targetBoardId, unsigned int outLen) {
 	size_t idx = 0;
 	if (outLen >= 1 && outLen <= sizeof(uint32_t))
 		idx = outLen - 1;
@@ -301,7 +306,7 @@ OSData *getCachedSpoofApBoardData(uint32_t targetBoardId, unsigned int outLen) {
 	return publishCachedObject(&sSpoofApBoardData[idx], OSData::withBytes(&leVal, outLen));
 }
 
-OSObject *getCachedSpoofModel(bool uppercase, bool isData, bool hadTrailingNul) {
+LIBKERN_RETURNS_NOT_RETAINED OSObject *getCachedSpoofModel(bool uppercase, bool isData, bool hadTrailingNul) {
 	size_t caseIdx = uppercase ? 1U : 0U;
 	if (isData) {
 		size_t nulIdx = hadTrailingNul ? 1U : 0U;
@@ -332,7 +337,7 @@ OSObject *getCachedSpoofModel(bool uppercase, bool isData, bool hadTrailingNul) 
 	return publishCachedObject(&sSpoofModelString[caseIdx], OSString::withCString(modelBuf));
 }
 
-const OSSymbol *getSecureBootPolicyKey() {
+LIBKERN_RETURNS_NOT_RETAINED const OSSymbol *getSecureBootPolicyKey() {
 	if (const OSSymbol *cached = __atomic_load_n(&sSecureBootPolicyKey, __ATOMIC_ACQUIRE))
 		return cached;
 	return publishCachedObject(
@@ -349,7 +354,7 @@ bool publishSecureBootPolicyDecision(int32_t decision) {
 // AppleImage4 only enables __img4_chip_ap_hybrid_relaxed (__property_relax_BORD ->
 // __chip_cryptex1_boot_x86_void) when AppleSecureBootPolicy == 0x00 (No Security).
 // Never return a mismatched ApBoardID/HardwareModel under Medium or Full Security.
-bool evaluateSecureBootPolicyObject(OSObject *policyObj) {
+bool evaluateSecureBootPolicyObject(LIBKERN_CONSUMED OSObject *policyObj) {
 	if (!policyObj) {
 		int32_t decision = state.isForced ? kPolicyGateAllowed : kPolicyGateBlocked;
 		if (publishSecureBootPolicyDecision(decision)) {
@@ -406,7 +411,7 @@ bool isDtSecureBootPolicySafe(const void *self) {
 		orgCopyPropertyWithGUIDAndName(self, kAppleSecureBootGuid, "AppleSecureBootPolicy"));
 }
 
-OSObject *spoofApBoardIdObject(OSObject *orig, const char *procName, const char *sourceTag) {
+LIBKERN_RETURNS_RETAINED OSObject *spoofApBoardIdObject(LIBKERN_CONSUMED OSObject *orig, const char *procName, const char *sourceTag) {
 	if (!orig)
 		return nullptr;
 
@@ -455,8 +460,8 @@ bool equalsBridgeModelInsensitive(const char *a, size_t aLen, const char *b) {
 	return true;
 }
 
-OSObject *spoofHardwareModelObject(OSObject *orig, const char *procName, const char *sourceTag,
-                                   const char *varTag, bool uppercase) {
+LIBKERN_RETURNS_RETAINED OSObject *spoofHardwareModelObject(LIBKERN_CONSUMED OSObject *orig, const char *procName, const char *sourceTag,
+                                                            const char *varTag, bool uppercase) {
 	if (!orig)
 		return nullptr;
 
@@ -500,8 +505,8 @@ OSObject *spoofHardwareModelObject(OSObject *orig, const char *procName, const c
 	return cached;
 }
 
-__attribute__((noinline)) OSObject *copySpoofedDtNvramVar(const void *self, const uint8_t *guid,
-                                                          const char *name, SecureBootNvramVar var) {
+__attribute__((noinline)) LIBKERN_RETURNS_RETAINED OSObject *copySpoofedDtNvramVar(const void *self, const uint8_t *guid,
+                                                                                   const char *name, SecureBootNvramVar var) {
 	char procName[64] {};
 	proc_selfname(procName, sizeof(procName));
 	procName[sizeof(procName) - 1] = '\0';
@@ -516,7 +521,7 @@ __attribute__((noinline)) OSObject *copySpoofedDtNvramVar(const void *self, cons
 	return spoofHardwareModelObject(orig, procName, "IODTNVRAM", "HardwareModel", false);
 }
 
-OSObject *hookCopyPropertyWithGUIDAndName(const void *self, const uint8_t *guid, const char *name) {
+LIBKERN_RETURNS_RETAINED OSObject *hookCopyPropertyWithGUIDAndName(const void *self, const uint8_t *guid, const char *name) {
 	if (!orgCopyPropertyWithGUIDAndName)
 		return nullptr;
 
@@ -536,8 +541,8 @@ OSObject *hookCopyPropertyWithGUIDAndName(const void *self, const uint8_t *guid,
 	return orgCopyPropertyWithGUIDAndName(self, guid, name);
 }
 
-__attribute__((noinline)) OSObject *copySpoofedEfiNvramVar(const void *self, const OSSymbol *aKey,
-                                                           bool bypassPermission, SecureBootNvramVar var) {
+__attribute__((noinline)) LIBKERN_RETURNS_RETAINED OSObject *copySpoofedEfiNvramVar(const void *self, const OSSymbol *aKey,
+                                                                                    bool bypassPermission, SecureBootNvramVar var) {
 	char procName[64] {};
 	proc_selfname(procName, sizeof(procName));
 	procName[sizeof(procName) - 1] = '\0';
@@ -552,7 +557,7 @@ __attribute__((noinline)) OSObject *copySpoofedEfiNvramVar(const void *self, con
 	return spoofHardwareModelObject(orig, procName, "AppleEFINVRAM", "HardwareModel", false);
 }
 
-OSObject *hookEfiNvramCopyProperty(const void *self, const OSSymbol *aKey, bool bypassPermission) {
+LIBKERN_RETURNS_RETAINED OSObject *hookEfiNvramCopyProperty(const void *self, const OSSymbol *aKey, bool bypassPermission) {
 	if (!orgEfiNvramCopyProperty)
 		return nullptr;
 
@@ -591,7 +596,7 @@ void injectDeviceTreeProperties() {
 			++bridgeSwaps;
 		if (root->setProperty("BridgeOSHardwareModel", bridgeData))
 			++bridgeSwaps;
-		if (root->setProperty("board-id", boardData))
+		if (state.spoofBoardId && root->setProperty("board-id", boardData))
 			++boardSwaps;
 	}
 
@@ -620,7 +625,7 @@ void injectDeviceTreeProperties() {
 					++bridgeSwaps;
 			}
 			if (entry->getProperty("board-id") != nullptr) {
-				if (entry->setProperty("board-id", boardData))
+				if (state.spoofBoardId && entry->setProperty("board-id", boardData))
 					++boardSwaps;
 				if (!hasBridgeModel && entry->setProperty("bridge-model", bridgeData))
 					++bridgeSwaps;

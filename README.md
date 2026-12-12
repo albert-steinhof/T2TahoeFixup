@@ -6,8 +6,8 @@ Open-source Lilu kernel extension supporting Intel T2 Macs dropped from macOS Ta
 
 When a dropped T2 Mac boots or installs macOS Tahoe, `T2TahoeFixup` performs five roles:
 
-1. Forces software SEP/credential fallback in `AppleCredentialManager` so SEP power management and credential handling do not expect a matching Tahoe bridgeOS coprocessor.
-2. Publishes the active target board ID and bridge model (`bridge-model`, `BridgeOSHardwareModel`, `board-id`, `target-type`, `DeviceClass`) in-memory across IODeviceTree and matching IOService entries without writing to persistent NVRAM flash (`IODeviceTree:/options`).
+1. Preserves native hardware SEP/credential handling by default, with an opt-in software fallback (`-t2acmfallback`) in `AppleCredentialManager` if a specific T2 system requires decoupling from SEP power management.
+2. Publishes the active target bridge model (`bridge-model`, `BridgeOSHardwareModel`, `target-type`, `DeviceClass`) in-memory across IODeviceTree and matching IOService entries without writing to persistent NVRAM flash (`IODeviceTree:/options`) and while keeping the Mac's native `board-id` intact (opt in to global `board-id` spoofing via `-t2spoofboard`).
 3. Spoofs `kern.hv_vmm_present=1`, `hw.model`, and `hw.target` selectively for macOS installer and update daemons.
 4. Returns the active target's `ApBoardID`, `HardwareModel` (under Apple Secure Boot GUID `94B73556-2197-4702-82A8-3E1337DAFBFB`), and `BridgeOSHardwareModel` (under Apple Vendor GUID `4D1EDE05-38C7-4A6A-9CC6-4BCCA8B38C14`) on in-memory `AppleEFINVRAM` (and `IODTNVRAM` fallback) reads strictly when `AppleSecureBootPolicy == 0x00` (`No Security`) and only for MSU, installer, Bootability, and Cryptex verification processes (excluding firmware/bridgeOS updaters, `kernel_task`, and diagnostics) so Apple-signed Cryptex1/Splat global tickets (`apticket.<target>.im4m`), `AMAuthInstallBundle` lookups, and MobileAsset/Bootability target lookups resolve consistently.
 5. Aliases dropped board-ID and bridge-model manifest paths at the VFS layer and dynamically clones all `BuildManifest.plist` identity variants with each dropped model's real `ApBoardID`, `DeviceClass`, `Ap,Target`, and `Ap,TargetType` (falling back to a shadow manifest when the source volume is read-only).
@@ -36,7 +36,9 @@ Genuine natively supported T2 Macs running their own board IDs remain dormant un
 - `-t2tahoefixupbeta` / `-t2beta`: Allow loading on unsupported/beta OS configurations via Lilu.
 - `-t2tahoeforce`: Force active mode even if native model checks match.
 - `-t2tahoedormant`: Keep all hooks (ACM fallback, sysctl, IOKit identity, and VFS) dormant.
-- `-t2noacmfix`: Disable `AppleCredentialManager` hooks.
+- `-t2acmfallback`: Opt in to software SEP/credential fallback hooks in `AppleCredentialManager` (disabled by default so real T2 hardware SEP remains active).
+- `-t2noacmfix`: Force `AppleCredentialManager` hooks off (overrides `-t2acmfallback`).
+- `-t2spoofboard`: Opt in to globally overwriting `board-id` in IODeviceTree/IOService (disabled by default so `X86PlatformPlugin`, `AGPM`, `TopCaseV2`, and `AppleMuxControl2` keep native chassis tables).
 - `-t2noapboardfix`: Disable the process-scoped `AppleEFINVRAM` / `IODTNVRAM` `ApBoardID` and `HardwareModel` overrides for MSU/Cryptex verification.
 - `-t2novfs`: Disable VFS manifest aliasing and `BuildManifest.plist` patching.
 - `t2tahoe-bridge=<model>`: Override the target bridge model (default `j214kap`; `x86legacyap` / `0xF0` is also supported).
@@ -68,3 +70,7 @@ To reproduce a test build locally:
 ```sh
 make all BUILD_VERSION=1.1.8d4 BUILD_TAG=pr4-local ARCHIVE_TAG=pr4-local
 ```
+
+## Hardware Testing Cycle
+
+See [TESTING.md](TESTING.md) for the RC prerelease testing protocol, the read-only `Verify-T2TahoeFixup-Baseline.command` verification script, and how to submit a `Hardware Test Report` issue.

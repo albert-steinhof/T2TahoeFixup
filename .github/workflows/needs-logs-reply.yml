@@ -3,12 +3,11 @@ name: Needs Logs Instructions
 on:
   issues:
     types: [labeled]
+  # zizmor: ignore[dangerous-triggers] label-only static comment; never checks out PR code
   pull_request_target:
     types: [labeled]
 
-permissions:
-  issues: write
-  pull-requests: write
+permissions: {}
 
 concurrency:
   group: needs-logs-reply-${{ github.event.issue.number || github.event.pull_request.number }}
@@ -20,6 +19,9 @@ jobs:
     if: github.repository == 'cook0001/T2TahoeFixup' && github.event.label.name == 'needs-logs'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      issues: write
+      pull-requests: write
     steps:
       - name: Post encrypted upload instructions once
         env:

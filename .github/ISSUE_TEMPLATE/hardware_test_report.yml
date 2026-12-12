@@ -1,0 +1,81 @@
+name: Hardware Test Report
+description: Submit an on-machine baseline result for a T2TahoeFixup RC test cycle
+title: "[Test Report] <Cycle Tag> - <Mac Model>"
+labels: ["hardware-test-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Submit a hardware baseline report for an active `T2TahoeFixup` test cycle (see [TESTING.md](https://github.com/cook0001/T2TahoeFixup/blob/main/TESTING.md)).
+
+        Run the read-only baseline script from the prerelease assets on your booted macOS Tahoe system and paste the full `<!-- t2fixup-baseline:start --> ... <!-- t2fixup-baseline:end -->` block below. Never paste unredacted serial numbers, MLB, ROM, UUIDs, or `ApECID`.
+  - type: input
+    id: cycle-tag
+    attributes:
+      label: Test Cycle Tag
+      description: "Exact prerelease tag being tested (must match the `Test Cycle: <tag>` tracking issue)."
+      placeholder: "v1.1.8-rc.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: mac-model
+    attributes:
+      label: Mac Model
+      description: Select the real hardware model (independent of OpenCore SMBIOS spoofing).
+      options:
+        - MacBookPro15,1 (j680ap)
+        - MacBookPro15,2 (j132ap)
+        - MacBookPro15,3 (j780ap)
+        - MacBookPro15,4 (j213ap)
+        - MacBookPro16,3 (j223ap)
+        - iMacPro1,1 (j137ap)
+        - MacBookAir8,1 (j140kap)
+        - MacBookAir8,2 (j140aap)
+        - MacBookAir9,1 (j230kap)
+        - Macmini8,1 (j174ap)
+        - Native Tahoe T2 Mac (dormancy check)
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      description: Choose `PASS with workaround` if any opt-in fallback flag (`-t2acmfallback`, `-t2spoofboard`, `-t2tahoeforce`) was required.
+      options:
+        - PASS
+        - PASS with workaround
+        - FAIL
+    validations:
+      required: true
+  - type: input
+    id: macos-version
+    attributes:
+      label: macOS Tahoe Version & Build
+      description: Output of `sw_vers` (for example `26.x (25G...)`).
+      placeholder: "26.x (25G...)"
+    validations:
+      required: true
+  - type: checkboxes
+    id: test-scope
+    attributes:
+      label: Test Scope Covered
+      options:
+        - label: Normal Tahoe desktop boot + baseline script
+        - label: Hardware SEP / Touch ID / Keychain / FileVault unlock (without `-t2acmfallback`)
+        - label: Sleep/wake, thermals, and native chassis drivers (without `-t2spoofboard`)
+        - label: Stage 1 / Stage 2 macOS Tahoe installer or point-release update
+        - label: Native Tahoe T2 dormancy check (confirming zero hooks active)
+  - type: textarea
+    id: baseline-output
+    attributes:
+      label: Baseline Script Output
+      description: Paste the complete output from `zsh ./Verify-T2TahoeFixup-Baseline.command --tag <TAG>` including the `<!-- t2fixup-baseline:start -->` and `<!-- t2fixup-baseline:end -->` markers.
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics-notes
+    attributes:
+      label: Diagnostic Bundle & Notes
+      description: |
+        On any `FAIL` or workaround, attach a redacted PatchCraft Diagnostics bundle (`--redact-identifiers`) and describe the boot stage, panic, or workaround needed. See TESTING.md for normal macOS and Recovery Terminal capture commands.

@@ -45,6 +45,7 @@ T2State state {
 	false,
 	false,
 	false,
+	true,
 	false,
 	false,
 	false
@@ -170,9 +171,11 @@ void readBootArguments() {
 	                hasBootFlag("-t2dbg") || hasBootFlag("-liludbgall");
 	state.isForced = hasBootFlag("-t2tahoeforce");
 	state.isDormant = hasBootFlag("-t2tahoedormant");
-	state.noAcmFix = hasBootFlag("-t2noacmfix");
+	// Keep real hardware SEP/ACM active by default; opt in to software fallback via -t2acmfallback.
+	state.noAcmFix = !hasBootFlag("-t2acmfallback") || hasBootFlag("-t2noacmfix");
 	state.noApBoardFix = hasBootFlag("-t2noapboardfix");
 	state.noVfsFix = hasBootFlag("-t2novfs");
+	state.spoofBoardId = hasBootFlag("-t2spoofboard");
 
 	char bridgeBuf[sizeof(state.activeBridgeModel)] {};
 	if (PE_parse_boot_argn("t2tahoe-bridge", bridgeBuf, sizeof(bridgeBuf)) && bridgeBuf[0] != '\0') {
@@ -195,8 +198,9 @@ void readBootArguments() {
 	else if (state.isForced)
 		SYSLOG("t2fixup", "Active mode forced via -t2tahoeforce boot-arg");
 
-	SYSLOG_COND(state.isDebug, "t2fixup", "Configuration: Bridge=%s Board=%s Forced=%d",
-	            state.activeBridgeModel, state.activeBoardId, state.isForced ? 1 : 0);
+	SYSLOG_COND(state.isDebug, "t2fixup", "Configuration: Bridge=%s Board=%s Forced=%d AcmFallback=%d SpoofBoardId=%d",
+	            state.activeBridgeModel, state.activeBoardId, state.isForced ? 1 : 0,
+	            state.noAcmFix ? 0 : 1, state.spoofBoardId ? 1 : 0);
 }
 
 void checkNativeSupport() {

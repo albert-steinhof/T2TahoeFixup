@@ -9,14 +9,25 @@ on:
     types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
 
+permissions: {}
+
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
+    name: Build & Verify Kext
     runs-on: macos-15
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Compute build version and check PR version freeze
         env:
@@ -52,123 +63,29 @@ jobs:
             BUILD_TAG="$BUILD_TAG" \
             ARCHIVE_TAG="$ARCHIVE_TAG"
 
-      - name: Verify built kext bundles
+      - name: Verify built kext bundles, baseline script, and compute checksums
         run: |
-          set -e
-          for cfg in Release Debug; do
-            kext="build/$cfg/T2TahoeFixup.kext"
-            bin="$kext/Contents/MacOS/T2TahoeFixup"
-            plutil -lint "$kext/Contents/Info.plist"
-            otool -h "$bin"
-            ! otool -l "$bin" | grep -q "LC_DYLD_CHAINED_FIXUPS"
-            nm "$bin" | grep -q "_kDroppedBoardIds"
-            nm "$bin" | grep -q "_kDroppedBoardModels"
-            nm -u "$bin" | grep -q "___stack_chk_fail"
-            nm -u "$bin" | grep -q "___stack_chk_guard"
-          done
-
+          set -euo pipefail
           ARCHIVE_STEM="T2TahoeFixup-${BUILD_VERSION}"
           if [ -n "$ARCHIVE_TAG" ]; then
             ARCHIVE_STEM="${ARCHIVE_STEM}-${ARCHIVE_TAG}"
           fi
           echo "ARTIFACT_NAME=$ARCHIVE_STEM" >> "$GITHUB_ENV"
-
-          python3 - "$BUILD_VERSION" "$BUILD_TAG" "$ARCHIVE_STEM" <<'PY'
-          import ctypes, plistlib, re, struct, sys, zipfile
-
-          BUILD_VERSION, BUILD_TAG, ARCHIVE_STEM = sys.argv[1:4]
-
-          iokit = ctypes.CDLL("/System/Library/Frameworks/IOKit.framework/IOKit")
-          iokit.OSKextParseVersionString.argtypes = [ctypes.c_char_p]
-          iokit.OSKextParseVersionString.restype = ctypes.c_int64
-
-          BOARD_ID_RE = re.compile(r"^Mac-[0-9A-F]{16}$")
-          BRIDGE_RE = re.compile(r"^j\d{3}[a-z]*ap$")
-          BOOT_ARGS = [
-              "-t2tahoefixupoff", "-t2off", "-t2tahoefixupdbg", "-t2dbg",
-              "-t2tahoefixupbeta", "-t2beta", "-t2tahoeforce", "-t2tahoedormant",
-              "-t2noacmfix", "-t2noapboardfix", "-t2novfs",
-              "-liludbgall", "t2tahoe-bridge", "t2tahoe-board",
-          ]
-
-          def parse_macho(data):
-              magic, cputype, _, filetype, ncmds, _, _, _ = struct.unpack_from("<IiiIIIII", data, 0)
-              assert magic == 0xFEEDFACF
-              assert cputype == 0x01000007 and filetype == 11
-              segs, syms, symtab, off = [], {}, None, 32
-              for _ in range(ncmds):
-                  cmd, size = struct.unpack_from("<II", data, off)
-                  if cmd == 0x19:
-                      vmaddr, _, fileoff, filesize = struct.unpack_from("<QQQQ", data, off + 24)
-                      segs.append((vmaddr, fileoff, filesize))
-                  elif cmd == 0x2:
-                      symtab = struct.unpack_from("<IIII", data, off + 8)
-                  off += size
-              assert symtab is not None
-              def foff(vm):
-                  for s_vm, f_off, f_sz in segs:
-                      if s_vm <= vm < s_vm + f_sz:
-                          return f_off + vm - s_vm
-                  return None
-              def cstr(o):
-                  return data[o:data.index(b"\0", o)].decode("latin1")
-              symoff, nsyms, stroff, _ = symtab
-              for i in range(nsyms):
-                  strx, _, _, _, val = struct.unpack_from("<IBBHQ", data, symoff + i * 16)
-                  syms[cstr(stroff + strx)] = val
-              return foff, cstr, syms
-
-          def read_ptr_array(data, foff, cstr, syms, sym_name):
-              pos = foff(syms[sym_name])
-              out = []
-              while True:
-                  ptr = struct.unpack_from("<Q", data, pos)[0]
-                  if ptr == 0:
-                      break
-                  out.append(cstr(foff(ptr)))
-                  pos += 8
-              return out
-
-          def read_kmod_version(data, foff, syms):
-              pos = foff(syms["_kmod_info"])
-              raw_ver = data[pos + 80 : pos + 144]
-              return raw_ver.split(b"\0", 1)[0].decode("latin1")
-
-          parsed_build = iokit.OSKextParseVersionString(BUILD_VERSION.encode("ascii"))
-          assert parsed_build != -1, f"OSKextParseVersionString rejected {BUILD_VERSION}"
-
-          for cfg in ("Release", "Debug"):
-              with zipfile.ZipFile(f"build/{ARCHIVE_STEM}-{cfg}.zip") as zf:
-                  info = plistlib.loads(zf.read("T2TahoeFixup.kext/Contents/Info.plist"))
-                  binary = zf.read("T2TahoeFixup.kext/Contents/MacOS/T2TahoeFixup")
-              assert info["CFBundleIdentifier"] == "org.t2tahoefixup.T2TahoeFixup"
-              assert info["CFBundleVersion"] == BUILD_VERSION
-              assert info["CFBundleShortVersionString"] == BUILD_VERSION
-              assert info["T2TahoeFixupBuild"] == BUILD_TAG
-              compat_ver = iokit.OSKextParseVersionString(info["OSBundleCompatibleVersion"].encode("ascii"))
-              assert parsed_build >= compat_ver, f"{BUILD_VERSION} < OSBundleCompatibleVersion"
-              assert "as.vit9696.Lilu" in info["OSBundleLibraries"]
-              foff, cstr, syms = parse_macho(binary)
-              kmod_ver = read_kmod_version(binary, foff, syms)
-              assert kmod_ver == BUILD_VERSION, f"_kmod_info.version={kmod_ver} != {BUILD_VERSION}"
-              ids = read_ptr_array(binary, foff, cstr, syms, "_kDroppedBoardIds")
-              models = read_ptr_array(binary, foff, cstr, syms, "_kDroppedBoardModels")
-              assert len(ids) == 10 and all(BOARD_ID_RE.match(x) for x in ids), ids
-              assert len(models) == 10 and all(BRIDGE_RE.match(x) for x in models), models
-              for arg in BOOT_ARGS:
-                  needle = b"\0" + arg.encode() + b"\0"
-                  assert needle in binary, f"missing boot-arg {arg}"
-              assert BUILD_TAG.encode("ascii") in binary, f"missing build tag {BUILD_TAG}"
-              assert b"AppleImage4" not in binary and b"image4_trust" not in binary
-              assert b"_vnode_lookupat" not in binary and b"_vnode_lookup\0" not in binary
-              assert b"_cs_validate_page" not in binary and b"-t2cspage" not in binary
-              print(f"{cfg}: verified OK (version={BUILD_VERSION}, build={BUILD_TAG}, {len(ids)} board IDs, {len(models)} bridge models)")
-          PY
+          cp scripts/Verify-T2TahoeFixup-Baseline.command build/Verify-T2TahoeFixup-Baseline.command
+          chmod +x build/Verify-T2TahoeFixup-Baseline.command
+          python3 scripts/verify_kext.py \
+            --build-version "$BUILD_VERSION" \
+            --build-tag "$BUILD_TAG" \
+            --archive-tag "$ARCHIVE_TAG" \
+            --extra-asset build/Verify-T2TahoeFixup-Baseline.command \
+            --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ env.ARTIFACT_NAME }}
           path: |
             build/${{ env.ARTIFACT_NAME }}-Release.zip
             build/${{ env.ARTIFACT_NAME }}-Debug.zip
+            build/Verify-T2TahoeFixup-Baseline.command
+            build/SHA256SUMS.txt

@@ -1,0 +1,63 @@
+name: Sync Test Cycle Matrix
+
+on:
+  issues:
+    types: [opened, edited, labeled, unlabeled, closed, reopened]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Optional specific test-cycle tag to refresh (defaults to all open cycles)"
+        required: false
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: test-cycle-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.issue.labels.*.name, 'hardware-test-report') ||
+      (github.event_name == 'issues' && github.event.action == 'unlabeled' && github.event.label.name == 'hardware-test-report')
+    name: Update Test Cycle Tracking Issues
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Sync hardware test reports into open test-cycle issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_FULL: ${{ github.repository }}
+          FILTER_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          gh api --paginate --slurp "repos/${REPO_FULL}/issues?labels=test-cycle&state=open&per_page=100" \
+            | jq 'add // [] | map(select(has("pull_request") | not))' > "$RUNNER_TEMP/cycles.json"
+          gh api --paginate --slurp "repos/${REPO_FULL}/issues?labels=hardware-test-report&state=all&per_page=100" \
+            | jq 'add // [] | map(select(has("pull_request") | not))' > "$RUNNER_TEMP/reports.json"
+
+          python3 scripts/test_cycle.py sync-cycles \
+            --repo "$REPO_FULL" \
+            --cycles-json "$RUNNER_TEMP/cycles.json" \
+            --reports-json "$RUNNER_TEMP/reports.json" \
+            --tag "$FILTER_TAG" \
+            --plan-out "$RUNNER_TEMP/plan.json" \
+            --summary "$GITHUB_STEP_SUMMARY"
+
+          jq -c '.[] | select(.changed == true)' "$RUNNER_TEMP/plan.json" | while IFS= read -r item; do
+            num="$(jq -r '.number' <<< "$item")"
+            tag="$(jq -r '.tag' <<< "$item")"
+            jq -r '.body' <<< "$item" > "$RUNNER_TEMP/body-${num}.md"
+            gh issue edit "$num" --body-file "$RUNNER_TEMP/body-${num}.md"
+            echo "Updated Test Cycle: ${tag} (#${num})"
+          done

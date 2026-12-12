@@ -1,0 +1,151 @@
+name: Manifest Tests & Fuzz
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 0"
+  workflow_dispatch:
+    inputs:
+      fuzz_seconds:
+        description: "libFuzzer duration in seconds (1-600)"
+        required: false
+        default: "60"
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: manifest-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  unit-and-plist:
+    name: Host Unit & Plist Validation (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run manifest unit tests with Clang (ASan + UBSan)
+        run: make clean && make test HOST_CXX=clang++
+
+      - name: Run manifest unit tests with GCC (ASan + UBSan)
+        run: make clean && make test HOST_CXX=g++
+
+      - name: Validate patched BuildManifest.plist fixture with plistlib
+        run: |
+          set -euo pipefail
+          ./build/test/test_manifest \
+            --patch-file tests/fixtures/sample_build_manifest.plist \
+            build/test/patched_manifest.plist
+          ./build/test/test_manifest \
+            --expect-covered build/test/patched_manifest.plist
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+
+          doc = plistlib.loads(Path("build/test/patched_manifest.plist").read_bytes())
+          ids = doc["BuildIdentities"]
+          assert len(ids) == 34, f"expected 34 identities (1 non-T2 + 3 templates + 30 clones), got {len(ids)}"
+
+          expected_dropped = {
+              "j680ap": ("0x0B", "J680MacAP", "j680mac"),
+              "j137ap": ("0x0A", "J137MacAP", "j137mac"),
+              "j140kap": ("0x17", "J140kMacAP", "j140kmac"),
+              "j140aap": ("0x37", "J140aMacAP", "j140amac"),
+              "j132ap": ("0x0C", "J132MacAP", "j132mac"),
+              "j174ap": ("0x0E", "J174MacAP", "j174mac"),
+              "j780ap": ("0x07", "J780MacAP", "j780mac"),
+              "j213ap": ("0x18", "J213MacAP", "j213mac"),
+              "j223ap": ("0x3B", "J223MacAP", "j223mac"),
+              "j230kap": ("0x3F", "J230kMacAP", "j230kmac"),
+          }
+          expected_variants = {"CustomerInstall", "RecoveryBoot", "EraseInstall"}
+
+          non_t2 = [d for d in ids if d.get("ApChipID") == "0x8103"]
+          assert len(non_t2) == 1 and non_t2[0]["Info"]["DeviceClass"] == "j293ap"
+
+          seen = {}
+          for d in ids:
+              if d.get("ApChipID") != "0x8012":
+                  continue
+              dc = d["Info"]["DeviceClass"]
+              if dc not in expected_dropped:
+                  continue
+              ap_board, ap_target, ap_type = expected_dropped[dc]
+              assert d["ApBoardID"] == ap_board, (dc, d["ApBoardID"])
+              assert d["Ap,Target"] == ap_target, (dc, d["Ap,Target"])
+              assert d["Ap,TargetType"] == ap_type, (dc, d["Ap,TargetType"])
+              seen.setdefault(dc, set()).add(d["Info"]["Variant"])
+
+          assert set(seen.keys()) == set(expected_dropped.keys())
+          for dc, variants in seen.items():
+              assert variants == expected_variants, (dc, variants)
+          print("Patched BuildManifest.plist parsed cleanly via plistlib (34 valid identities).")
+          PY
+
+      - name: Test baseline verification script and test-cycle automation
+        run: |
+          set -euo pipefail
+          if ! command -v zsh >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq zsh
+          fi
+          zsh -n scripts/Verify-T2TahoeFixup-Baseline.command
+          python3 -W error -m unittest discover -s tests -v
+
+  fuzz:
+    name: libFuzzer Manifest & VFS Parser
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build and run libFuzzer target
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_SECONDS: ${{ inputs.fuzz_seconds }}
+        run: |
+          set -euo pipefail
+          FUZZ_SECONDS=45
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            FUZZ_SECONDS=300
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_SECONDS" ]; then
+            if ! [[ "$INPUT_SECONDS" =~ ^[0-9]+$ ]] || [ "$INPUT_SECONDS" -lt 1 ] || [ "$INPUT_SECONDS" -gt 600 ]; then
+              echo "::error::fuzz_seconds must be an integer between 1 and 600."
+              exit 1
+            fi
+            FUZZ_SECONDS="$INPUT_SECONDS"
+          fi
+
+          mkdir -p build/test build/fuzz-corpus build/fuzz-crashes
+          cp tests/fixtures/* build/fuzz-corpus/
+          clang++ -std=c++17 -O1 -g -fsanitize=fuzzer,address,undefined \
+            -Wall -Wextra -Werror -Isrc \
+            src/t2_manifest.cpp tests/fuzz_manifest.cpp \
+            -o build/test/fuzz_manifest
+          ./build/test/fuzz_manifest build/fuzz-corpus \
+            -artifact_prefix=build/fuzz-crashes/ \
+            -max_total_time="$FUZZ_SECONDS" \
+            -max_len=65536 \
+            -rss_limit_mb=2048
+
+      - name: Upload fuzzer crash artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-crashes
+          path: build/fuzz-crashes/
+          if-no-files-found: ignore
