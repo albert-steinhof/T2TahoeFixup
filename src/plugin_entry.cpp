@@ -6,6 +6,7 @@
 #include "t2_config.hpp"
 #include "t2_identity.hpp"
 #include "t2_vfs.hpp"
+#include "t2_wlan.hpp"
 
 namespace {
 
@@ -13,6 +14,8 @@ const char *kextPathACM =
 	"/System/Library/Extensions/AppleCredentialManager.kext/Contents/MacOS/AppleCredentialManager";
 const char *kextPathEfiNvram =
 	"/System/Library/Extensions/AppleEFIRuntime.kext/Contents/PlugIns/AppleEFINVRAM.kext/Contents/MacOS/AppleEFINVRAM";
+const char *kextPathWlanCore =
+	"/System/Library/Extensions/AppleBCMWLANCoreMac.kext/Contents/MacOS/AppleBCMWLANCoreMac";
 
 KernelPatcher::KextInfo kextList[] = {
 	{
@@ -31,16 +34,26 @@ KernelPatcher::KextInfo kextList[] = {
 		{},
 		KernelPatcher::KextInfo::Unloaded
 	},
+	{
+		"com.apple.driver.AppleBCMWLANCoreMac",
+		&kextPathWlanCore,
+		1,
+		{true, false, false, false, false, false},
+		{},
+		KernelPatcher::KextInfo::Unloaded
+	},
 };
 
 void processKernel(KernelPatcher &patcher) {
 	if (getKernelVersion() < KernelVersion::Tahoe) {
 		t2fixup::state.isDormant = true;
+		kextList[2].switchOff();
 		return;
 	}
 
 	t2fixup::checkNativeSupport();
 	if (t2fixup::state.isNativeSupported) {
+		kextList[2].switchOff();
 		SYSLOG("t2fixup", "Native model officially Tahoe-supported; skipping all hooks");
 		return;
 	}
@@ -48,17 +61,29 @@ void processKernel(KernelPatcher &patcher) {
 	t2fixup::hookAcmSymbols(patcher, KernelPatcher::KernelID);
 
 	if (t2fixup::state.isDormant) {
+		kextList[2].switchOff();
 		SYSLOG("t2fixup", "Staying dormant; sysctl and VFS hooks disabled");
 		return;
 	}
 
-	if (!t2fixup::installSysctlHooks(patcher))
+	if (!t2fixup::state.isDroppedWifiModel || t2fixup::state.noBtCoexFix) {
+		kextList[2].switchOff();
+		if (t2fixup::state.noBtCoexFix && t2fixup::state.isDroppedWifiModel) {
+			SYSLOG("t2fixup", "AppleBCMWLANCoreMac BT-coex guard disabled via -t2nobtcoexfix");
+		}
+	}
+
+	if (!t2fixup::installSysctlHooks(patcher)) {
+		kextList[2].switchOff();
 		return;
+	}
 
 	t2fixup::installNvramHooks(patcher);
 	t2fixup::injectDeviceTreeProperties();
 	t2fixup::injectIOServiceProperties();
 	t2fixup::installVfsHooks(patcher);
+	if (t2fixup::state.isDroppedWifiModel && !t2fixup::state.noBtCoexFix)
+		t2fixup::hookWlanBtCoexSymbols(patcher, KernelPatcher::KernelID);
 
 	SYSLOG("t2fixup", "Kernel initialization complete");
 }
@@ -77,6 +102,9 @@ void onKextLoad(void *, KernelPatcher &patcher, size_t index, mach_vm_address_t 
 		t2fixup::hookAcmSymbols(patcher, index, address, size);
 	else if (index == kextList[1].loadIndex && !t2fixup::state.isDormant && !t2fixup::state.noApBoardFix)
 		t2fixup::hookEfiNvramSymbols(patcher, index, address, size);
+	else if (index == kextList[2].loadIndex && !t2fixup::state.isDormant &&
+	         t2fixup::state.isDroppedWifiModel && !t2fixup::state.noBtCoexFix)
+		t2fixup::hookWlanBtCoexSymbols(patcher, index, address, size);
 }
 
 #ifndef T2_BUILD_TAG

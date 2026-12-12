@@ -82,9 +82,11 @@ jobs:
         run: make deps
 
       - name: Build, test, and statically analyze kext bundles
-        run: make clean && make test && make analyze && make all
+        run: make clean && make test && make analyze && make all && make test-wifi
 
       - name: Verify built kext bundles, baseline script, and checksums
+        env:
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
         run: |
           set -euo pipefail
           zsh -n scripts/Verify-T2TahoeFixup-Baseline.command
@@ -93,6 +95,8 @@ jobs:
           chmod +x build/Verify-T2TahoeFixup-Baseline.command
           python3 scripts/verify_kext.py \
             --extra-asset build/Verify-T2TahoeFixup-Baseline.command \
+            --extra-asset "build/T2WLANInjector-${RELEASE_VERSION}.zip" \
+            --extra-asset "build/T2WLANHashstore-${RELEASE_VERSION}-Release.zip" \
             --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Attest build provenance
@@ -101,6 +105,8 @@ jobs:
           subject-path: |
             build/T2TahoeFixup-*-Release.zip
             build/T2TahoeFixup-*-Debug.zip
+            build/T2WLANInjector-*.zip
+            build/T2WLANHashstore-*-Release.zip
             build/Verify-T2TahoeFixup-Baseline.command
             build/SHA256SUMS.txt
 
@@ -115,9 +121,11 @@ jobs:
           set -euo pipefail
           RELEASE_ZIP="build/T2TahoeFixup-${RELEASE_VERSION}-Release.zip"
           DEBUG_ZIP="build/T2TahoeFixup-${RELEASE_VERSION}-Debug.zip"
+          WIFI_INJECTOR_ZIP="build/T2WLANInjector-${RELEASE_VERSION}.zip"
+          WIFI_HASHSTORE_ZIP="build/T2WLANHashstore-${RELEASE_VERSION}-Release.zip"
           BASELINE="build/Verify-T2TahoeFixup-Baseline.command"
           CHECKSUMS="build/SHA256SUMS.txt"
-          for asset in "$RELEASE_ZIP" "$DEBUG_ZIP" "$BASELINE" "$CHECKSUMS"; do
+          for asset in "$RELEASE_ZIP" "$DEBUG_ZIP" "$WIFI_INJECTOR_ZIP" "$WIFI_HASHSTORE_ZIP" "$BASELINE" "$CHECKSUMS"; do
             if [ ! -f "$asset" ]; then
               echo "::error::Missing test-cycle asset: $asset"
               exit 1
@@ -129,7 +137,7 @@ jobs:
             ARGS+=(--target "$TARGET_SHA")
           fi
           gh release create "$RELEASE_TAG" "${ARGS[@]}" \
-            "$RELEASE_ZIP" "$DEBUG_ZIP" "$BASELINE" "$CHECKSUMS"
+            "$RELEASE_ZIP" "$DEBUG_ZIP" "$WIFI_INJECTOR_ZIP" "$WIFI_HASHSTORE_ZIP" "$BASELINE" "$CHECKSUMS"
 
       - name: Ensure test-cycle labels and open or update tracking issue
         env:

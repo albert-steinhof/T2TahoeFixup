@@ -56,9 +56,9 @@ jobs:
       - name: Fetch MacKernelSDK and Lilu SDK
         run: make deps
 
-      - name: Build and test Release and Debug kext bundles
+      - name: Build and test Release, Debug, and Wi-Fi kext bundles
         run: |
-          make clean && make test && make all \
+          make clean && make test && make all test-wifi \
             BUILD_VERSION="$BUILD_VERSION" \
             BUILD_TAG="$BUILD_TAG" \
             ARCHIVE_TAG="$ARCHIVE_TAG"
@@ -67,10 +67,20 @@ jobs:
         run: |
           set -euo pipefail
           ARCHIVE_STEM="T2TahoeFixup-${BUILD_VERSION}"
+          WIFI_INJECTOR_ZIP="T2WLANInjector-${BUILD_VERSION}"
+          WIFI_HASHSTORE_ZIP="T2WLANHashstore-${BUILD_VERSION}"
           if [ -n "$ARCHIVE_TAG" ]; then
             ARCHIVE_STEM="${ARCHIVE_STEM}-${ARCHIVE_TAG}"
+            WIFI_INJECTOR_ZIP="${WIFI_INJECTOR_ZIP}-${ARCHIVE_TAG}"
+            WIFI_HASHSTORE_ZIP="${WIFI_HASHSTORE_ZIP}-${ARCHIVE_TAG}"
           fi
-          echo "ARTIFACT_NAME=$ARCHIVE_STEM" >> "$GITHUB_ENV"
+          WIFI_INJECTOR_ZIP="${WIFI_INJECTOR_ZIP}.zip"
+          WIFI_HASHSTORE_ZIP="${WIFI_HASHSTORE_ZIP}-Release.zip"
+          {
+            echo "ARTIFACT_NAME=$ARCHIVE_STEM"
+            echo "WIFI_INJECTOR_ZIP=$WIFI_INJECTOR_ZIP"
+            echo "WIFI_HASHSTORE_ZIP=$WIFI_HASHSTORE_ZIP"
+          } >> "$GITHUB_ENV"
           cp scripts/Verify-T2TahoeFixup-Baseline.command build/Verify-T2TahoeFixup-Baseline.command
           chmod +x build/Verify-T2TahoeFixup-Baseline.command
           python3 scripts/verify_kext.py \
@@ -78,6 +88,8 @@ jobs:
             --build-tag "$BUILD_TAG" \
             --archive-tag "$ARCHIVE_TAG" \
             --extra-asset build/Verify-T2TahoeFixup-Baseline.command \
+            --extra-asset "build/${WIFI_INJECTOR_ZIP}" \
+            --extra-asset "build/${WIFI_HASHSTORE_ZIP}" \
             --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Upload build artifacts
@@ -87,5 +99,7 @@ jobs:
           path: |
             build/${{ env.ARTIFACT_NAME }}-Release.zip
             build/${{ env.ARTIFACT_NAME }}-Debug.zip
+            build/${{ env.WIFI_INJECTOR_ZIP }}
+            build/${{ env.WIFI_HASHSTORE_ZIP }}
             build/Verify-T2TahoeFixup-Baseline.command
             build/SHA256SUMS.txt

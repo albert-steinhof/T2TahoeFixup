@@ -99,12 +99,18 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
 		assert(t2fixup::isShadowManifestPath(shadowBuf));
 	(void)t2fixup::formatShadowManifestPath(cstr, slot, shadowBuf, cap);
 
-	// 5. Secure Boot NVRAM key, model, and process classifiers.
+	// 5. Secure Boot NVRAM key, model, Wi-Fi firmware redirect, and process classifiers.
 	(void)t2fixup::classifySecureBootNvramKey(cstr);
 	(void)t2fixup::resolveTargetApBoardId(cstr);
 	(void)t2fixup::isDroppedBridgeModel(cstr, size);
+	(void)t2fixup::isDroppedWifiBridgeModel(cstr, size);
+	(void)t2fixup::isDroppedWifiBoardId(cstr, size);
 	(void)t2fixup::isApBoardIdSpoofProcess(cstr);
 	(void)t2fixup::isBuildManifestPatchProcess(cstr);
+	(void)t2fixup::isWifiFirmwareLoaderProcess(cstr);
+	(void)t2fixup::isWifiFirmwareRedirectCandidate(cstr);
+	char wifiBuf[256] {};
+	(void)t2fixup::shouldRedirectWifiFirmwarePath(cstr, wifiBuf, cap);
 
 	free(cstr);
 	return 0;
@@ -120,6 +126,7 @@ int main(int argc, char **argv) {
 		"/private/var/MobileSoftwareUpdate/BuildManifest_T2.plist",
 		"94B73556-2197-4702-82A8-3E1337DAFBFB:ApBoardID",
 		"4D1EDE05-38C7-4A6A-9CC6-4BCCA8B38C14:BridgeOSHardwareModel",
+		"/usr/share/firmware/wifi/C-4355__s-C1/hawaii.trx",
 		"<plist><dict><key>BuildIdentities</key><array><dict></dict></array></dict></plist>",
 	};
 	for (const char *s : seeds) {

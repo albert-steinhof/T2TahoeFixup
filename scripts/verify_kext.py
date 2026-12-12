@@ -49,6 +49,7 @@ BOOT_ARGS = [
     "-t2spoofboard",
     "-t2noapboardfix",
     "-t2novfs",
+    "-t2nobtcoexfix",
     "-liludbgall",
     "t2tahoe-bridge",
     "t2tahoe-board",
@@ -270,12 +271,20 @@ def verify(
     if len(manifest_models) != 10 or len(set(manifest_models)) != 10:
         raise AssertionError(f"Unexpected dropped models in t2_manifest.cpp: {manifest_models}")
 
-    root_plist = plistlib.loads((repo_root / "Info.plist").read_bytes())
-    if root_plist["CFBundleVersion"] != base_version or root_plist["CFBundleShortVersionString"] != base_version:
-        raise AssertionError(
-            f"Info.plist version mismatch: CFBundleVersion={root_plist['CFBundleVersion']}, "
-            f"CFBundleShortVersionString={root_plist['CFBundleShortVersionString']}, Makefile={base_version}"
-        )
+    for rel_plist in (
+        Path("Info.plist"),
+        Path("wifi/T2WLANHashstore/Info.plist"),
+        Path("wifi/T2WLANInjector.kext/Contents/Info.plist"),
+    ):
+        tracked_plist = plistlib.loads((repo_root / rel_plist).read_bytes())
+        if (
+            tracked_plist["CFBundleVersion"] != base_version
+            or tracked_plist["CFBundleShortVersionString"] != base_version
+        ):
+            raise AssertionError(
+                f"{rel_plist} version mismatch: CFBundleVersion={tracked_plist['CFBundleVersion']}, "
+                f"CFBundleShortVersionString={tracked_plist['CFBundleShortVersionString']}, Makefile={base_version}"
+            )
 
     iokit = None
     parsed_build = None

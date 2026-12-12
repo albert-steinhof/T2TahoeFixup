@@ -22,10 +22,12 @@ struct T2State {
 	bool isForced;
 	bool isDormant;
 	bool isNativeSupported;
+	bool isDroppedWifiModel;
 	bool noAcmFix;
 	bool noApBoardFix;
 	bool noVfsFix;
 	bool spoofBoardId;
+	bool noBtCoexFix;
 };
 
 extern T2State state;

@@ -3,6 +3,7 @@ PRODUCT := T2TahoeFixup
 LILU_VERSION := 1.7.2
 LILU_SHA256 := e95df95d82e8b151047abf359ecd9c853755c59293e19dfcc3907da8fbd8cf89
 MACKERNELSDK_COMMIT := 3f750085caa17ec3a7880f11c11bf4f48cd6a164
+HASHSTORE_TABLE_DIR ?= $(CURDIR)/wifi/T2WLANHashstore
 BUILD_VERSION ?= $(VERSION)
 BUILD_TAG ?= local
 ARCHIVE_TAG ?=
@@ -78,6 +79,7 @@ CXX_SRCS := \
 	src/t2_identity.cpp \
 	src/t2_manifest.cpp \
 	src/t2_vfs.cpp \
+	src/t2_wlan.cpp \
 	src/plugin_entry.cpp
 
 C_SRCS := src/kmod_info.c
@@ -142,14 +144,75 @@ endef
 $(eval $(call BUILD_CONFIG,Release,-Os -DNDEBUG))
 $(eval $(call BUILD_CONFIG,Debug,-O0 -g -DDEBUG=1))
 
-.PHONY: all test analyze verify deps clean
-all: Release Debug
+.PHONY: all wifi test test-wifi analyze verify deps clean
+all: Release Debug wifi
+
+WIFI_BUILD_DIR := $(BUILD_DIR)/wifi
+WIFI_OBJ_DIR := $(BUILD_DIR)/obj/wifi
+WIFI_INJECTOR_KEXT := $(WIFI_BUILD_DIR)/T2WLANInjector.kext
+WIFI_INJECTOR_ZIP := $(BUILD_DIR)/T2WLANInjector-$(BUILD_VERSION)$(if $(ARCHIVE_TAG),-$(ARCHIVE_TAG),).zip
+WIFI_HASHSTORE_KEXT := $(WIFI_BUILD_DIR)/T2WLANHashstore.kext
+WIFI_HASHSTORE_BIN := $(WIFI_HASHSTORE_KEXT)/Contents/MacOS/T2WLANHashstore
+WIFI_HASHSTORE_PLIST := $(WIFI_HASHSTORE_KEXT)/Contents/Info.plist
+WIFI_HASHSTORE_ZIP := $(BUILD_DIR)/T2WLANHashstore-$(BUILD_VERSION)$(if $(ARCHIVE_TAG),-$(ARCHIVE_TAG),)-Release.zip
+
+WIFI_COMMON_FLAGS := \
+	-arch x86_64 \
+	-mkernel \
+	-mmacosx-version-min=11.0 \
+	-nostdinc \
+	-isystem $(MACKERNELSDK)/Headers \
+	-isystem $(MACKERNELSDK)/Headers/libkern \
+	-I$(HASHSTORE_TABLE_DIR) \
+	-I$(CURDIR)/wifi/T2WLANHashstore \
+	-DKERNEL -DKERNEL_PRIVATE -DDRIVER_PRIVATE -DAPPLE -DNeXT \
+	-DMODULE_VERSION=$(BUILD_VERSION) \
+	-fno-builtin \
+	-fno-common \
+	-fstack-protector-strong \
+	-Wall -Wextra -Werror=return-type
+
+$(WIFI_OBJ_DIR)/T2WLANHashstore.o: wifi/T2WLANHashstore/T2WLANHashstore.cpp wifi/T2WLANHashstore/IOImageLoaderDatastore.hpp $(HASHSTORE_TABLE_DIR)/hashstore_table.inc
+	@mkdir -p $(dir $@)
+	"$(CXX)" $(WIFI_COMMON_FLAGS) $(KEXT_FRAME_FLAGS) -std=c++17 -fapple-kext -fno-exceptions -fno-rtti -fno-threadsafe-statics -Os -DNDEBUG -c $< -o $@
+
+$(WIFI_OBJ_DIR)/kmod_info.o: wifi/T2WLANHashstore/kmod_info.c $(VERSION_STAMP)
+	@mkdir -p $(dir $@)
+	"$(CC)" $(WIFI_COMMON_FLAGS) $(KEXT_FRAME_FLAGS) -std=c11 -Os -DNDEBUG -c $< -o $@
+
+$(WIFI_HASHSTORE_BIN): $(WIFI_OBJ_DIR)/T2WLANHashstore.o $(WIFI_OBJ_DIR)/kmod_info.o
+	@mkdir -p $(dir $@)
+	"$(CXX)" $(LDFLAGS) $^ $(LDLIBS) -o $@
+
+$(WIFI_HASHSTORE_PLIST): wifi/T2WLANHashstore/Info.plist $(VERSION_STAMP)
+	@mkdir -p $(dir $@)
+	python3 -c 'import plistlib, sys; p = plistlib.loads(open(sys.argv[1], "rb").read()); p["CFBundleVersion"] = sys.argv[3]; p["CFBundleShortVersionString"] = sys.argv[3]; p["T2TahoeFixupBuild"] = sys.argv[4]; open(sys.argv[2], "wb").write(plistlib.dumps(p))' "$<" "$@" "$(BUILD_VERSION)" "$(BUILD_TAG)"
+
+$(WIFI_HASHSTORE_ZIP): $(WIFI_HASHSTORE_BIN) $(WIFI_HASHSTORE_PLIST)
+	@rm -f $@
+	cd $(WIFI_BUILD_DIR) && zip -rq ../$(notdir $@) T2WLANHashstore.kext
+
+$(WIFI_INJECTOR_KEXT)/Contents/Info.plist: wifi/T2WLANInjector.kext/Contents/Info.plist $(VERSION_STAMP)
+	@mkdir -p $(dir $@)
+	python3 -c 'import plistlib, sys; p = plistlib.loads(open(sys.argv[1], "rb").read()); p["CFBundleVersion"] = sys.argv[3]; p["CFBundleShortVersionString"] = sys.argv[3]; p["T2TahoeFixupBuild"] = sys.argv[4]; open(sys.argv[2], "wb").write(plistlib.dumps(p))' "$<" "$@" "$(BUILD_VERSION)" "$(BUILD_TAG)"
+
+$(WIFI_INJECTOR_ZIP): $(WIFI_INJECTOR_KEXT)/Contents/Info.plist
+	@rm -f $@
+	cd $(WIFI_BUILD_DIR) && zip -rq ../$(notdir $@) T2WLANInjector.kext
+
+wifi: $(WIFI_INJECTOR_ZIP) $(WIFI_HASHSTORE_ZIP)
 
 test:
 	@mkdir -p $(BUILD_DIR)/test
 	"$(HOST_CXX)" $(HOST_SYSROOT_FLAGS) -std=c++17 -O1 -g -fsanitize=address,undefined -Wall -Wextra -Werror -I$(CURDIR)/src src/t2_manifest.cpp tests/test_manifest.cpp -o $(BUILD_DIR)/test/test_manifest
 	$(BUILD_DIR)/test/test_manifest
 	python3 -m unittest tests/test_build_version.py
+
+test-wifi: wifi
+	python3 wifi/scripts/verify_hashstore_abi.py \
+		--hashstore-kext $(WIFI_HASHSTORE_KEXT) \
+		--injector-kext $(WIFI_INJECTOR_KEXT) \
+		$$(ls /Library/Developer/KDKs/*/System/Library/Extensions/IOImageLoader.kext/Contents/MacOS/IOImageLoader 2>/dev/null | tail -n 1 | sed 's/^/--ioimageloader-bin /')
 
 analyze:
 	@for f in $(CXX_SRCS); do \
@@ -160,13 +223,19 @@ analyze:
 		echo "Analyzing $$f"; \
 		"$(CC)" --analyze -Xanalyzer -analyzer-output=text -Xanalyzer -analyzer-werror $(CFLAGS) -Os -DNDEBUG "$$f" || exit 1; \
 	done
+	@echo "Analyzing wifi/T2WLANHashstore/T2WLANHashstore.cpp"
+	"$(CXX)" --analyze -Xanalyzer -analyzer-output=text -Xanalyzer -analyzer-werror $(WIFI_COMMON_FLAGS) -std=c++17 -fapple-kext -fno-exceptions -fno-rtti -fno-threadsafe-statics -Os -DNDEBUG wifi/T2WLANHashstore/T2WLANHashstore.cpp
+	@echo "Analyzing wifi/T2WLANHashstore/kmod_info.c"
+	"$(CC)" --analyze -Xanalyzer -analyzer-output=text -Xanalyzer -analyzer-werror $(WIFI_COMMON_FLAGS) -std=c11 -Os -DNDEBUG wifi/T2WLANHashstore/kmod_info.c
 	@echo "Analyzing tests/test_manifest.cpp"
 	"$(HOST_CXX)" $(HOST_SYSROOT_FLAGS) --analyze -Xanalyzer -analyzer-output=text -Xanalyzer -analyzer-werror -std=c++17 -Wall -Wextra -I$(CURDIR)/src tests/test_manifest.cpp
 	@echo "Analyzing tests/fuzz_manifest.cpp"
 	"$(HOST_CXX)" $(HOST_SYSROOT_FLAGS) --analyze -Xanalyzer -analyzer-output=text -Xanalyzer -analyzer-werror -std=c++17 -Wall -Wextra -DT2_FUZZ_STANDALONE -I$(CURDIR)/src tests/fuzz_manifest.cpp
 
 verify:
-	python3 scripts/verify_kext.py
+	python3 scripts/verify_kext.py \
+		--extra-asset $(WIFI_INJECTOR_ZIP) \
+		--extra-asset $(WIFI_HASHSTORE_ZIP)
 
 deps:
 	@if [ ! -d "$(MACKERNELSDK)" ]; then \

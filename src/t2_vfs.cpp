@@ -632,6 +632,16 @@ __attribute__((noinline)) int nameiAliasedPath(void *rawNdp, const char *pathBuf
 	return 0;
 }
 
+__attribute__((noinline)) int nameiRedirectWifiFirmware(void *rawNdp, const char *pathBuf, bool *didHandle) {
+	char redirectBuf[kVfsPathMax] {};
+	if (shouldRedirectWifiFirmwarePath(pathBuf, redirectBuf, sizeof(redirectBuf))) {
+		SYSLOG_COND(state.isDebug, "t2fixup", "namei: redirected wifi firmware %s -> %s", pathBuf, redirectBuf);
+		*didHandle = true;
+		return callNameiWithPath(rawNdp, redirectBuf);
+	}
+	return 0;
+}
+
 // Isolated stack frame so normal pass-through namei() calls pop pathBuf before orgNamei runs.
 __attribute__((noinline)) int handleNameiIntercept(void *rawNdp, bool *didHandle) {
 	auto *ndp = static_cast<T2NameiData *>(rawNdp);
@@ -645,6 +655,20 @@ __attribute__((noinline)) int handleNameiIntercept(void *rawNdp, bool *didHandle
 	}
 	if (copyErr != 0 || pathBuf[0] == '\0')
 		return 0;
+
+	bool isWifiFwPath = isWifiFirmwareRedirectCandidate(pathBuf);
+	if (isWifiFwPath) {
+		if (!isReadOnlyManifestNameiOp(ndp->cn_nameiop, ndp->ni_op))
+			return 0;
+
+		char procName[64] {};
+		proc_selfname(procName, sizeof(procName));
+		procName[sizeof(procName) - 1] = '\0';
+		if (!isWifiFirmwareLoaderProcess(procName))
+			return 0;
+
+		return nameiRedirectWifiFirmware(rawNdp, pathBuf, didHandle);
+	}
 
 	bool isManifestPath = strstr(pathBuf, "BuildManifest.plist") != nullptr;
 	if (!isManifestPath && !isManifestCandidatePath(pathBuf))

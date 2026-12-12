@@ -62,6 +62,9 @@ SecureBootNvramVar classifySecureBootNvramKey(const char *key);
 uint32_t resolveTargetApBoardId(const char *bridgeModel);
 bool isDroppedApBoardId(uint32_t boardId);
 bool isDroppedBridgeModel(const char *model, size_t len);
+bool isDroppedWifiApBoardId(uint32_t boardId);
+bool isDroppedWifiBridgeModel(const char *model, size_t len);
+bool isDroppedWifiBoardId(const char *boardId, size_t len);
 bool isApBoardIdSpoofProcess(const char *procName);
 bool isBuildManifestPatchProcess(const char *procName);
 bool isStage1UnarchiveProcess(const char *procName);
@@ -82,6 +85,9 @@ constexpr uint32_t kPathOpGetxattr = 26U;
 constexpr uint32_t kPathOpListxattr = 29U;
 
 bool isReadOnlyManifestNameiOp(uint32_t cnNameiop, uint32_t niOp);
+bool isWifiFirmwareLoaderProcess(const char *procName);
+bool isWifiFirmwareRedirectCandidate(const char *path);
+bool shouldRedirectWifiFirmwarePath(const char *path, char *outPath, size_t outSize);
 
 } // namespace t2fixup
 

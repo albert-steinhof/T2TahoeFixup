@@ -4,13 +4,14 @@ Open-source Lilu kernel extension supporting Intel T2 Macs dropped from macOS Ta
 
 ## Scope
 
-When a dropped T2 Mac boots or installs macOS Tahoe, `T2TahoeFixup` performs five roles:
+When a dropped T2 Mac boots or installs macOS Tahoe, `T2TahoeFixup` performs six roles:
 
 1. Preserves native hardware SEP/credential handling by default, with an opt-in software fallback (`-t2acmfallback`) in `AppleCredentialManager` if a specific T2 system requires decoupling from SEP power management.
 2. Publishes the active target bridge model (`bridge-model`, `BridgeOSHardwareModel`, `target-type`, `DeviceClass`) in-memory across IODeviceTree and matching IOService entries without writing to persistent NVRAM flash (`IODeviceTree:/options`) and while keeping the Mac's native `board-id` intact (opt in to global `board-id` spoofing via `-t2spoofboard`).
 3. Spoofs `kern.hv_vmm_present=1`, `hw.model`, and `hw.target` selectively for macOS installer and update daemons.
 4. Returns the active target's `ApBoardID`, `HardwareModel` (under Apple Secure Boot GUID `94B73556-2197-4702-82A8-3E1337DAFBFB`), and `BridgeOSHardwareModel` (under Apple Vendor GUID `4D1EDE05-38C7-4A6A-9CC6-4BCCA8B38C14`) on in-memory `AppleEFINVRAM` (and `IODTNVRAM` fallback) reads strictly when `AppleSecureBootPolicy == 0x00` (`No Security`) and only for MSU, installer, Bootability, and Cryptex verification processes (excluding firmware/bridgeOS updaters, `kernel_task`, and diagnostics) so Apple-signed Cryptex1/Splat global tickets (`apticket.<target>.im4m`), `AMAuthInstallBundle` lookups, and MobileAsset/Bootability target lookups resolve consistently.
 5. Aliases dropped board-ID and bridge-model manifest paths at the VFS layer and dynamically clones all `BuildManifest.plist` identity variants with each dropped model's real `ApBoardID`, `DeviceClass`, `Ap,Target`, and `Ap,TargetType` (falling back to a shadow manifest when the source volume is read-only).
+6. Redirects read-only `wifiFirmwareLoader` lookups for dropped `BCM4355` (`C-4355__*`) and `BCM4377b` (`C-4377__*`) firmware paths from `/usr/share/firmware/wifi/` to SSV-safe `/usr/local/share/firmware/wifi/` (permitted by Apple's stock `wifiFirmwareLoader` sandbox profile) so Wi-Fi firmware can load without modifying the sealed system volume, and on those five dropped-Wi-Fi T2 models guards `AppleBCMWLANCoreMac` dynamic UCM Bluetooth-coexistence profile ioctls (`btc_profile` / `btc_profile_active`) with `kIOReturnUnsupported` so older donor firmware does not trigger a `BCME_BADLEN` watchdog reset.
 
 `AppleImage4` trust evaluation is intentionally not hooked; sealed ARV root-hash authentication on dropped T2 models should be handled in boot configuration rather than bypassing Image4 verification in kernel space.
 
@@ -41,18 +42,28 @@ Genuine natively supported T2 Macs running their own board IDs remain dormant un
 - `-t2spoofboard`: Opt in to globally overwriting `board-id` in IODeviceTree/IOService (disabled by default so `X86PlatformPlugin`, `AGPM`, `TopCaseV2`, and `AppleMuxControl2` keep native chassis tables).
 - `-t2noapboardfix`: Disable the process-scoped `AppleEFINVRAM` / `IODTNVRAM` `ApBoardID` and `HardwareModel` overrides for MSU/Cryptex verification.
 - `-t2novfs`: Disable VFS manifest aliasing and `BuildManifest.plist` patching.
+- `-t2nobtcoexfix`: Disable the `AppleBCMWLANCoreMac` UCM Bluetooth-coexistence (`btc_profile`) guard on dropped-Wi-Fi T2 models.
 - `t2tahoe-bridge=<model>`: Override the target bridge model (default `j214kap`; `x86legacyap` / `0xF0` is also supported).
 - `t2tahoe-board=<board-id>`: Override the target board ID (default `Mac-5F9802EFE386AA28`).
+
+## Companion SSV-Safe Wi-Fi Kexts (`wifi/`)
+
+Status: `BCM4355` (`pci14e4,43dc`, `C-4355__s-C1`: `MacBookAir8,1`, `MacBookAir8,2`) is hardware-verified on `MacBookAir8,2` running macOS Tahoe 26.7.3 (Wi-Fi, Bluetooth coexistence, and sleep/wake with SSV intact). The second dropped Wi-Fi chip, `BCM4377b` (`pci14e4,4488`, `C-4377__s-*`: `MacBookPro15,4`, `MacBookPro16,3`, `MacBookAir9,1`), has not been hardware-tested yet and does not yet have donor SHA-256 digests populated in `T2WLANHashstore.kext` (tracking issue: https://github.com/bridgepatcher/BridgePatcher/issues/1020).
+
+For the five dropped T2 models whose Broadcom PCI IDs and firmware were removed in macOS Tahoe (`BCM4355` `pci14e4,43dc`: `MacBookAir8,1`, `MacBookAir8,2`; `BCM4377b` `pci14e4,4488`: `MacBookPro15,4`, `MacBookPro16,3`, `MacBookAir9,1`), `wifi/` provides:
+
+- `T2WLANInjector.kext`: Codeless `Info.plist` injector restoring `pci14e4,43dc` and `pci14e4,4488` matching on stock `AppleBCMWLANBusInterfacePCIeMac.kext`.
+- `T2WLANHashstore.kext`: Clean-room `IOImageLoaderHashstore` subclass preserving Apple's SHA-256 verification on `/usr/local/share/firmware/wifi/` without redistributing proprietary firmware binaries. `wifi/T2WLANHashstore/hashstore_table.inc` currently includes the verified `C-4355__s-C1` SHA-256 manifest (`wifi/manifests/c-4355-s-c1.json`); regenerate from local Sonoma/Sequoia `C-4355__s-*` and `C-4377__s-*` firmware directories (or a verified JSON digest manifest) using `wifi/scripts/generate_hashstore_table.py`.
 
 ## Building
 
 Requires Xcode command line tools (`clang++`, `strip`, `zip`) plus `MacKernelSDK` and the `Lilu` debug SDK (fetched into the repository root by `make deps`):
 
 ```sh
-make deps && make test && make all
+make deps && make test && make all && make test-wifi
 ```
 
-Outputs `Release` and `Debug` kext bundles and zip archives under `build/`.
+Outputs `Release`, `Debug`, and `wifi` kext bundles and zip archives under `build/`.
 
 ## Versioning and Test Builds
 

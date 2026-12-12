@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>T2WLANHashstore</string>
+	<key>CFBundleIdentifier</key>
+	<string>org.t2tahoefixup.T2WLANHashstore</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>T2WLANHashstore</string>
+	<key>CFBundlePackageType</key>
+	<string>KEXT</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.1.7</string>
+	<key>CFBundleSignature</key>
+	<string>????</string>
+	<key>CFBundleVersion</key>
+	<string>1.1.7</string>
+	<key>IOKitPersonalities</key>
+	<dict>
+		<key>T2WLANHashstore</key>
+		<dict>
+			<key>CFBundleIdentifier</key>
+			<string>org.t2tahoefixup.T2WLANHashstore</string>
+			<key>IOClass</key>
+			<string>T2WLANHashstore</string>
+			<key>IOPropertyMatch</key>
+			<dict>
+				<key>consumer-id</key>
+				<string>com.apple.driver.AppleBCMWLANCore</string>
+			</dict>
+			<key>IOProviderClass</key>
+			<string>IOImageLoader</string>
+		</dict>
+	</dict>
+	<key>OSBundleLibraries</key>
+	<dict>
+		<key>com.apple.driver.IOImageLoader</key>
+		<string>1.0</string>
+		<key>com.apple.kpi.bsd</key>
+		<string>13.0.0</string>
+		<key>com.apple.kpi.iokit</key>
+		<string>13.0</string>
+		<key>com.apple.kpi.libkern</key>
+		<string>13.0</string>
+		<key>com.apple.kpi.mach</key>
+		<string>13.0.0</string>
+	</dict>
+	<key>OSBundleRequired</key>
+	<string>Network-Root</string>
+</dict>
+</plist>
