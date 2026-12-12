@@ -169,7 +169,7 @@ WIFI_COMMON_FLAGS := \
 	-DMODULE_VERSION=$(BUILD_VERSION) \
 	-fno-builtin \
 	-fno-common \
-	-fstack-protector-strong \
+	-fstack-protector-all \
 	-Wall -Wextra -Werror=return-type
 
 $(WIFI_OBJ_DIR)/T2WLANHashstore.o: wifi/T2WLANHashstore/T2WLANHashstore.cpp wifi/T2WLANHashstore/IOImageLoaderDatastore.hpp $(HASHSTORE_TABLE_DIR)/hashstore_table.inc

@@ -101,6 +101,15 @@ def check_vtable_offsets(kext_bin: pathlib.Path) -> None:
     print(f"  [OK] vtable+0x868 = {verify_sym}")
 
 
+def check_stack_protector(kext_bin: pathlib.Path) -> None:
+    nm_out = subprocess.check_output(["/usr/bin/nm", "-u", "-arch", "x86_64", str(kext_bin)], text=True)
+    undefs = {line.strip() for line in nm_out.splitlines() if line.strip()}
+    missing = [sym for sym in ("___stack_chk_fail", "___stack_chk_guard") if sym not in undefs]
+    if missing:
+        raise SystemExit(f"Missing stack protector symbols in {kext_bin}: {missing}")
+    print("  [OK] Stack protector symbols present (___stack_chk_fail, ___stack_chk_guard)")
+
+
 def check_imports_against_ioimageloader(kext_bin: pathlib.Path, iol_bin: pathlib.Path) -> None:
     hs_nm = subprocess.check_output(["/usr/bin/nm", "-u", "-arch", "x86_64", str(kext_bin)], text=True)
     needed_iol = sorted({l.strip() for l in hs_nm.splitlines() if "IOImageLoader" in l})
@@ -136,6 +145,7 @@ def main() -> int:
 
     hs_bin = args.hashstore_kext / "Contents/MacOS/T2WLANHashstore"
     check_vtable_offsets(hs_bin)
+    check_stack_protector(hs_bin)
 
     if args.ioimageloader_bin and args.ioimageloader_bin.exists():
         check_imports_against_ioimageloader(hs_bin, args.ioimageloader_bin)
