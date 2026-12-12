@@ -85,3 +85,9 @@ make all BUILD_VERSION=1.1.8d4 BUILD_TAG=pr4-local ARCHIVE_TAG=pr4-local
 ## Hardware Testing Cycle
 
 See [TESTING.md](TESTING.md) for the RC prerelease testing protocol, the read-only `Verify-T2TahoeFixup-Baseline.command` verification script, and how to submit a `Hardware Test Report` issue.
+
+## Credits and Attribution
+
+- **Matteo Iaccarino (`@matteoiacca`)**: Original creator and author of `T2TahoeFixup` (`1.0.x`), including the initial dropped-T2 Lilu hooking design, boot arguments, and `org.t2tahoefixup.T2TahoeFixup` bundle specification.
+- **Daniel Cook (`@cook0001`)**: `1.1.x` open-source implementation, `BuildManifest.plist` identity-cloning engine, `AppleEFINVRAM` and native SEP/`board-id` handling, and companion SSV-safe Wi-Fi kexts (`T2WLANInjector.kext` and `T2WLANHashstore.kext`).
+- **Yan Zhaltkevich (`@yan-zhaltkevich`)**: Manifest parser unit tests and Stage 2 audit.
