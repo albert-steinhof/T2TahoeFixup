@@ -2,6 +2,10 @@
 
 Open-source Lilu kernel extension supporting Intel T2 Macs dropped from macOS Tahoe (Darwin 25).
 
+> [!WARNING]
+> **Do not install the Safari 27.2 update on macOS Tahoe if your EFI still uses `T2TahoeFixup 1.1.8` (bundled in `BridgePatcher 4.0.0 beta 1` / `4.0.0.2001000` and `4.0.0 beta 2` / `4.0.0.2002000`).**
+> Safari 27.2 (`Safari27.2TahoeAuto.pkg`) stages a down-level Safari Cryptex (`volume_type 4`) whose `BORD` check fails on the next reboot (`BORD: 13` / `ignite() returned 80`) under `1.1.8` and `1.1.7`. Pause automatic updates until you update `T2TahoeFixup.kext` to [`v1.1.9`](https://github.com/cook0001/T2TahoeFixup/releases/tag/v1.1.9). Systems already hitting `ignite() returned 80` can be recovered without wiping by replacing `EFI/OC/Kexts/T2TahoeFixup.kext` with `v1.1.9`.
+
 ## Scope
 
 When a dropped T2 Mac boots or installs macOS Tahoe, `T2TahoeFixup` performs six roles:
@@ -13,7 +17,7 @@ When a dropped T2 Mac boots or installs macOS Tahoe, `T2TahoeFixup` performs six
 5. Aliases dropped board-ID and bridge-model manifest paths at the VFS layer and dynamically clones all `BuildManifest.plist` identity variants with each dropped model's real `ApBoardID`, `DeviceClass`, `Ap,Target`, and `Ap,TargetType` (falling back to a shadow manifest when the source volume is read-only).
 6. Redirects read-only `wifiFirmwareLoader` lookups for dropped `BCM4355` (`C-4355__*`) and `BCM4377b` (`C-4377__*`) firmware paths from `/usr/share/firmware/wifi/` to SSV-safe `/usr/local/share/firmware/wifi/` (permitted by Apple's stock `wifiFirmwareLoader` sandbox profile) so Wi-Fi firmware can load without modifying the sealed system volume, and on those five dropped-Wi-Fi T2 models guards `AppleBCMWLANCoreMac` dynamic UCM Bluetooth-coexistence profile ioctls (`btc_profile` / `btc_profile_active`) with `kIOReturnUnsupported` so older donor firmware does not trigger a `BCME_BADLEN` watchdog reset.
 
-`AppleImage4` trust evaluation is intentionally not hooked; sealed ARV root-hash authentication on dropped T2 models should be handled in boot configuration rather than bypassing Image4 verification in kernel space.
+`AppleImage4` trust evaluation and signature/digest checks are never bypassed; `_img4_firmware_execute` is only observed read-only to thread-scope `ApBoardID` for non-relaxed x86 Cryptex1 descriptors (`__img4_chip_cryptex1_boot_x86` / `__img4_chip_cryptex1_generic_x86`) when `AppleSecureBootPolicy == 0x00`, while sealed ARV root-hash authentication remains handled in boot configuration.
 
 ## Supported Dropped T2 Models
 
