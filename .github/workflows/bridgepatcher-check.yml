@@ -1,0 +1,233 @@
+name: BridgePatcher Compatibility
+
+# Checks T2TahoeFixup's model lists and boot-args against BridgePatcher's model
+# data and code - the counterpart of BridgePatcher's own
+# .github/workflows/t2tahoefixup-check.yml, which checks the kext it bundles.
+# Running it here catches a problem before a release ships it.
+#
+# T2TahoeFixup only turns its installer hooks on for boards in its "dropped"
+# list. In 1.0.24 the Mac mini 2018 and the MacBook Air 2020 were missing there,
+# so the Tahoe installer stalled at the Apple logo unless -t2tahoeforce was set.
+#
+# .github/scripts/check_bridgepatcher.py reads src/ and README.md as text and
+# parses BridgePatcher's datasets and Python string literals statically via ast
+# without importing or executing any BridgePatcher code. Nothing is built. It
+# checks that every T2 Mac macOS Tahoe doesn't support is in kDroppedBoardIds,
+# kDroppedBoardModels and kDroppedT2Identities, no Tahoe-supported Mac is,
+# kNativeTahoeModels lists exactly the supported T2 Macs, the default spoof
+# target is consistent, every board ID in src/ is a real Mac's, the README list
+# matches, and every T2TahoeFixup boot-arg BridgePatcher uses exists in src/.
+#
+# Pull requests:
+#   Read-only. The check script comes from the base branch, so a PR can't change
+#   what is checked (the PR that adds the script uses its own copy). Problems
+#   that already exist on the base branch are listed separately and don't fail
+#   the PR.
+#
+# Outside pull requests (push to main, weekly, manual against main):
+#   BridgePatcher changes on its own schedule, so main is also checked weekly.
+#   The result is kept in one tracking issue ("BridgePatcher compatibility:
+#   problems on main"), opened when problems are found, updated on every run and
+#   closed automatically once everything passes. Manual workflow_dispatch runs
+#   against a non-main bridgepatcher_ref skip updating the tracking issue.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "README.md"
+      - ".github/scripts/check_bridgepatcher.py"
+      - ".github/workflows/bridgepatcher-check.yml"
+  schedule:
+    - cron: "41 6 * * 1" # Mondays 06:41 UTC
+  workflow_dispatch:
+    inputs:
+      bridgepatcher_ref:
+        description: "BridgePatcher branch, tag or commit to check against"
+        required: false
+        default: "main"
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: bridgepatcher-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check against BridgePatcher
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # Trusted copy: the base branch for PRs, otherwise the pushed commit.
+      - name: Checkout trusted tree
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          path: trusted
+          persist-credentials: false
+
+      - name: Checkout pull request
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: pr
+          persist-credentials: false
+
+      - name: Checkout BridgePatcher
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: bridgepatcher/BridgePatcher
+          ref: ${{ inputs.bridgepatcher_ref || 'main' }}
+          path: bridgepatcher
+          persist-credentials: false
+          lfs: false
+
+      - name: Check T2TahoeFixup
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set +e
+          out="$RUNNER_TEMP/bridgepatcher-check"
+          mkdir -p "$out"
+          script="trusted/.github/scripts/check_bridgepatcher.py"
+          if [ ! -f "$script" ]; then
+            # The base branch doesn't have the check yet (the PR that adds it)
+            echo "::notice::$script doesn't exist on the base branch yet - using the pull request's copy"
+            script="pr/.github/scripts/check_bridgepatcher.py"
+          fi
+          bp_ref="$(git -C bridgepatcher rev-parse --short=12 HEAD)"
+          echo "$bp_ref" > "$out/bridgepatcher-ref"
+
+          if [ "$EVENT" = "pull_request" ]; then
+            python3 -I "$script" --root pr --baseline trusted --bridgepatcher bridgepatcher \
+              --bridgepatcher-ref "$bp_ref" --json "$out/result.json" --summary "$out/summary.md"
+          else
+            python3 -I "$script" --root trusted --bridgepatcher bridgepatcher \
+              --bridgepatcher-ref "$bp_ref" --json "$out/result.json" --summary "$out/summary.md"
+          fi
+          rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          [ -f "$out/summary.md" ] && cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bridgepatcher-check
+          path: ${{ runner.temp }}/bridgepatcher-check/
+          retention-days: 1
+          if-no-files-found: ignore
+
+      - name: Fail on problems
+        if: steps.check.outputs.rc != '0'
+        env:
+          CHECK_RC: ${{ steps.check.outputs.rc }}
+        run: |
+          if [ "$CHECK_RC" = "2" ]; then
+            echo "::error::The BridgePatcher compatibility check could not run - see the log above"
+          else
+            echo "::error::T2TahoeFixup doesn't match BridgePatcher - see the summary"
+          fi
+          exit 1
+
+  # Outside PRs: keep the result in one tracking issue.
+  report:
+    name: Update tracking issue
+    needs: check
+    if: >-
+      always() && needs.check.result != 'skipped' && needs.check.result != 'cancelled' &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_dispatch' || inputs.bridgepatcher_ref == '' || inputs.bridgepatcher_ref == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Download result
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name bridgepatcher-check --dir "$RUNNER_TEMP/result" || echo "::warning::No result to download"
+
+      - name: Update tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK_RESULT: ${{ needs.check.result }}
+        shell: python3 -I {0}
+        run: |
+          import json, os, subprocess
+          from pathlib import Path
+
+          MARKER = "<!-- bridgepatcher-compat-report -->"
+          TITLE = "BridgePatcher compatibility: problems on main"
+          MAX = 150
+          repo, sha = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_SHA"]
+          run_url = f"{os.environ['GITHUB_SERVER_URL']}/{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+          result_dir = Path(os.environ["RUNNER_TEMP"]) / "result"
+
+          def gh(*args, data=None):
+              return subprocess.run(["gh", *args], input=data, text=True, capture_output=True, check=True).stdout
+
+          try:
+              result = json.loads((result_dir / "result.json").read_text(encoding="utf-8"))
+          except (OSError, ValueError):
+              result = None
+          try:
+              bp_ref = (result_dir / "bridgepatcher-ref").read_text(encoding="utf-8").strip()
+          except OSError:
+              bp_ref = "unknown"
+          fatal = result["fatal"] if result else f"no result was produced (check job: {os.environ['CHECK_RESULT']})"
+          problems = result["new"] if result else []
+
+          def esc(s):
+              s = str(s).replace("|", "\\|").replace("\n", " ").replace("@", "@\u200b")
+              return s[:500]
+
+          issues = json.loads(gh("api", "--paginate", "--slurp",
+                                 f"repos/{repo}/issues?state=all&creator=github-actions%5Bbot%5D&per_page=100"))
+          ours = [i for page in issues for i in page if "pull_request" not in i and MARKER in (i.get("body") or "")]
+          existing = next((i for i in ours if i["state"] == "open"), ours[0] if ours else None)
+          where = f"`main` (at {sha[:7]}) against BridgePatcher `{bp_ref}`"
+
+          if not fatal and not problems:
+              if existing and existing["state"] == "open":
+                  gh("issue", "comment", str(existing["number"]), "--repo", repo, "--body-file", "-",
+                     data=f"✅ {where}: everything passes now ([run]({run_url})). Closing.")
+                  gh("issue", "close", str(existing["number"]), "--repo", repo, "--reason", "completed")
+              raise SystemExit(0)
+
+          body = (f"{MARKER}\nAutomatic report of the BridgePatcher compatibility check on {where}, [run]({run_url}). "
+                  "Updated on every push to `main` and every Monday; closed automatically once everything passes.\n\n"
+                  "**Why this matters:** T2TahoeFixup only turns its installer hooks on for boards in its own \"dropped\" list. "
+                  "A T2 Mac missing there (the Mac mini 2018 and MacBook Air 2020 in 1.0.24) stalls at the Apple logo in the "
+                  "Tahoe installer unless `-t2tahoeforce` is set. A finding is fixed here, or in BridgePatcher's model data "
+                  "if that's what's wrong.\n\n")
+          if fatal:
+              body += f"## ❌ The check could not run\n\n`{esc(fatal)}`\n\nSee the [run log]({run_url}).\n\n"
+          if problems:
+              body += f"## ❌ {len(problems)} problem(s)\n\n| Rule | Where | Problem |\n|---|---|---|\n"
+              body += "\n".join(f"| `{esc(p['rule'])}` | `{esc(p['subject'])}` | {esc(p['message'])} |" for p in problems[:MAX])
+              if len(problems) > MAX:
+                  body += f"\n\n…and {len(problems) - MAX} more - see the [run log]({run_url})."
+              body += "\n"
+          body = body[:64000]
+
+          if existing:
+              gh("issue", "edit", str(existing["number"]), "--repo", repo, "--title", TITLE, "--body-file", "-", data=body)
+              if existing["state"] == "closed":
+                  gh("issue", "reopen", str(existing["number"]), "--repo", repo)
+                  gh("issue", "comment", str(existing["number"]), "--repo", repo, "--body-file", "-",
+                     data=f"⚠️ Back on main ({sha[:7]}, [run]({run_url})) - see the updated description.")
+          else:
+              gh("issue", "create", "--repo", repo, "--title", TITLE, "--body-file", "-", data=body)
