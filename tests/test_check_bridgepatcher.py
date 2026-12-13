@@ -42,12 +42,14 @@ def make_bridgepatcher(root: Path, macs=T2_MACS, boot_arg="-t2tahoeforce") -> No
     (pkg / "__init__.py").write_text("raise ImportError('the package itself must never be imported')\n")
     (pkg / "datasets" / "os_data.py").write_text(textwrap.dedent("""\
         import enum
+        raise RuntimeError('datasets must be parsed via ast, never executed')
         class os_data(enum.IntEnum):
             sequoia = 24
             tahoe = 25
             max_os = 99
     """))
     (pkg / "datasets" / "model_array.py").write_text(
+        "raise RuntimeError('datasets must be parsed via ast, never executed')\n"
         "T2Macs = [\n" + "".join(f"    {m!r},\n" for m, *_ in macs) + "]\n")
     entries = "".join(
         f"    {m!r}: {{'Board ID': {b!r}, 'SecureBootModel': {s!r}, "
@@ -55,12 +57,16 @@ def make_bridgepatcher(root: Path, macs=T2_MACS, boot_arg="-t2tahoeforce") -> No
         f"'Stock GPUs': [device_probe.Intel.Archs.Coffee_Lake]}},\n"
         for m, b, s, dropped in macs)
     (pkg / "datasets" / "smbios_data.py").write_text(
-        "from ..detections import device_probe\nfrom . import os_data\n\n"
+        "from ..detections import device_probe\nfrom . import os_data\n"
+        "raise RuntimeError('datasets must be parsed via ast, never executed')\n\n"
         "smbios_dictionary = {\n" + entries +
         "    'iMac19,1': {'Board ID': 'Mac-AA95B1DDAB278B95', 'Max OS Supported': os_data.os_data.max_os},\n}\n")
     (pkg / "efi_builder" / "security.py").write_text(
+        '"""Module docstring mentioning -t2docstringonly must be ignored."""\n'
         "# -t2commentonly must be ignored\n"
-        f"args = 'keepsyms=1' + {(' ' + boot_arg)!r}\n")
+        "def build():\n"
+        '    """Function docstring mentioning -t2funcdoc must be ignored."""\n'
+        f"    return f'keepsyms=1 {boot_arg}'\n")
 
 
 class CheckBridgePatcherTest(unittest.TestCase):
@@ -96,6 +102,23 @@ class CheckBridgePatcherTest(unittest.TestCase):
         problems = self.run_check(REPO, boot_arg="-t2newflag")["problems"]
         self.assertEqual([(p["rule"], p["subject"]) for p in problems], [("unknown-boot-arg", "-t2newflag")])
 
+    def test_docstrings_are_ignored_and_fstrings_are_checked(self):
+        bp_root = self.tmp / "bp-doc"
+        make_bridgepatcher(bp_root, boot_arg="-t2tahoeforce")
+        (bp_root / "bridgepatcher" / "efi_builder" / "extra.py").write_text(
+            'class Helper:\n'
+            '    """Class docstring with -t2classdoc must be ignored."""\n'
+            '    def make(self, extra):\n'
+            '        return f"-v {extra} -t2fstringflag"\n'
+        )
+        bp = checker.read_bridgepatcher(bp_root)
+        self.assertNotIn("-t2docstringonly", bp["boot_args"])
+        self.assertNotIn("-t2funcdoc", bp["boot_args"])
+        self.assertNotIn("-t2classdoc", bp["boot_args"])
+        self.assertIn("-t2fstringflag", bp["boot_args"])
+        problems = checker.run_tree(REPO, bp)["problems"]
+        self.assertEqual([(p["rule"], p["subject"]) for p in problems], [("unknown-boot-arg", "-t2fstringflag")])
+
     def test_new_dropped_mac_in_bridgepatcher_is_reported(self):
         macs = [(m, b, s, True if m == "MacBookPro16,1" else d) for m, b, s, d in T2_MACS]
         rules = {p["rule"] for p in self.run_check(REPO, macs=macs)["problems"]}
@@ -118,6 +141,51 @@ class CheckBridgePatcherTest(unittest.TestCase):
     def test_not_a_bridgepatcher_tree(self):
         with self.assertRaises(checker.SourceError):
             checker.read_bridgepatcher(self.tmp)
+
+    def test_wifi_crosscheck_passes_and_catches_drift(self):
+        bp_root = self.tmp / "bp-wifi"
+        make_bridgepatcher(bp_root)
+        (bp_root / "bridgepatcher" / "support").mkdir(parents=True, exist_ok=True)
+        (bp_root / "bridgepatcher" / "datasets" / "t2_wifi_data.py").write_text(textwrap.dedent("""\
+            raise RuntimeError('must not execute')
+            T2_DROPPED_WIFI_VERIFIED_MODELS = {
+                'MacBookAir8,1': ('BCM4355', 'C-4355__s-C1'),
+                'MacBookAir8,2': ('BCM4355', 'C-4355__s-C1'),
+            }
+            T2_DROPPED_WIFI_PENDING_MODELS = {
+                'MacBookPro15,4': ('BCM4377b', 'C-4377__'),
+                'MacBookPro16,3': ('BCM4377b', 'C-4377__'),
+                'MacBookAir9,1': ('BCM4377b', 'C-4377__'),
+            }
+            T2_DROPPED_WIFI_CHIP_DEVICE_IDS = {'BCM4355': 0x43DC, 'BCM4377b': 0x4488}
+            T2_WIFI_VERIFIED_MANIFESTS = {
+                'C-4355__s-C1': {
+                    'hawaii.trx': ('da0c4591cbbd9a3c2b5b442eb8411d127a0f12272e334e30e57e9555ddd62606', 727952),
+                },
+            }
+        """))
+        (bp_root / "bridgepatcher" / "support" / "t2_wifi_firmware.py").write_text(textwrap.dedent("""\
+            from pathlib import Path
+            raise RuntimeError('must not execute')
+            LOCAL_WIFI_FIRMWARE_ROOT = Path('usr/local/share/firmware/wifi')
+            SYSTEM_WIFI_FIRMWARE_ROOT = Path('usr/share/firmware/wifi')
+        """))
+
+        bp = checker.read_bridgepatcher(bp_root)
+        self.assertEqual(checker.run_tree(REPO, bp)["problems"], [])
+
+        # Inject drift: mismatched SHA-256 digest and extra PCI device ID
+        (bp_root / "bridgepatcher" / "datasets" / "t2_wifi_data.py").write_text(textwrap.dedent(f"""\
+            T2_DROPPED_WIFI_VERIFIED_MODELS = {{'MacBookAir8,1': ('BCM4355', 'C-4355__s-C1')}}
+            T2_DROPPED_WIFI_PENDING_MODELS = {{}}
+            T2_DROPPED_WIFI_CHIP_DEVICE_IDS = {{'BCM4355': 0x43DC, 'BCM9999': 0x9999}}
+            T2_WIFI_VERIFIED_MANIFESTS = {{
+                'C-4355__s-C1': {{'hawaii.trx': ('{'0' * 64}', 123)}},
+            }}
+        """))
+        bp_drift = checker.read_bridgepatcher(bp_root)
+        rules = {p["rule"] for p in checker.run_tree(REPO, bp_drift)["problems"]}
+        self.assertTrue({"wifi-dropped-model", "wifi-pci-id", "wifi-manifest-digest"} <= rules, rules)
 
 
 if __name__ == "__main__":
