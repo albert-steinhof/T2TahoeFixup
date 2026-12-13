@@ -39,6 +39,8 @@ on:
     paths:
       - "src/**"
       - "README.md"
+      - "wifi/manifests/**"
+      - "wifi/T2WLANInjector.kext/Contents/Info.plist"
       - ".github/scripts/check_bridgepatcher.py"
       - ".github/workflows/bridgepatcher-check.yml"
   schedule:

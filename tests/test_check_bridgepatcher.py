@@ -142,6 +142,51 @@ class CheckBridgePatcherTest(unittest.TestCase):
         with self.assertRaises(checker.SourceError):
             checker.read_bridgepatcher(self.tmp)
 
+    def test_wifi_crosscheck_passes_and_catches_drift(self):
+        bp_root = self.tmp / "bp-wifi"
+        make_bridgepatcher(bp_root)
+        (bp_root / "bridgepatcher" / "support").mkdir(parents=True, exist_ok=True)
+        (bp_root / "bridgepatcher" / "datasets" / "t2_wifi_data.py").write_text(textwrap.dedent("""\
+            raise RuntimeError('must not execute')
+            T2_DROPPED_WIFI_VERIFIED_MODELS = {
+                'MacBookAir8,1': ('BCM4355', 'C-4355__s-C1'),
+                'MacBookAir8,2': ('BCM4355', 'C-4355__s-C1'),
+            }
+            T2_DROPPED_WIFI_PENDING_MODELS = {
+                'MacBookPro15,4': ('BCM4377b', 'C-4377__'),
+                'MacBookPro16,3': ('BCM4377b', 'C-4377__'),
+                'MacBookAir9,1': ('BCM4377b', 'C-4377__'),
+            }
+            T2_DROPPED_WIFI_CHIP_DEVICE_IDS = {'BCM4355': 0x43DC, 'BCM4377b': 0x4488}
+            T2_WIFI_VERIFIED_MANIFESTS = {
+                'C-4355__s-C1': {
+                    'hawaii.trx': ('da0c4591cbbd9a3c2b5b442eb8411d127a0f12272e334e30e57e9555ddd62606', 727952),
+                },
+            }
+        """))
+        (bp_root / "bridgepatcher" / "support" / "t2_wifi_firmware.py").write_text(textwrap.dedent("""\
+            from pathlib import Path
+            raise RuntimeError('must not execute')
+            LOCAL_WIFI_FIRMWARE_ROOT = Path('usr/local/share/firmware/wifi')
+            SYSTEM_WIFI_FIRMWARE_ROOT = Path('usr/share/firmware/wifi')
+        """))
+
+        bp = checker.read_bridgepatcher(bp_root)
+        self.assertEqual(checker.run_tree(REPO, bp)["problems"], [])
+
+        # Inject drift: mismatched SHA-256 digest and extra PCI device ID
+        (bp_root / "bridgepatcher" / "datasets" / "t2_wifi_data.py").write_text(textwrap.dedent(f"""\
+            T2_DROPPED_WIFI_VERIFIED_MODELS = {{'MacBookAir8,1': ('BCM4355', 'C-4355__s-C1')}}
+            T2_DROPPED_WIFI_PENDING_MODELS = {{}}
+            T2_DROPPED_WIFI_CHIP_DEVICE_IDS = {{'BCM4355': 0x43DC, 'BCM9999': 0x9999}}
+            T2_WIFI_VERIFIED_MANIFESTS = {{
+                'C-4355__s-C1': {{'hawaii.trx': ('{'0' * 64}', 123)}},
+            }}
+        """))
+        bp_drift = checker.read_bridgepatcher(bp_root)
+        rules = {p["rule"] for p in checker.run_tree(REPO, bp_drift)["problems"]}
+        self.assertTrue({"wifi-dropped-model", "wifi-pci-id", "wifi-manifest-digest"} <= rules, rules)
+
 
 if __name__ == "__main__":
     unittest.main()

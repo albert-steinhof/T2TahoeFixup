@@ -48,9 +48,12 @@ Exit code: 0 = OK, 1 = problems (new ones, if --baseline is given),
            2 = the check itself could not run against --root.
 """
 
+from __future__ import annotations
+
 import argparse
 import ast
 import json
+import plistlib
 import re
 import sys
 from pathlib import Path
@@ -148,6 +151,48 @@ def read_kext(root: Path) -> dict:
         if section:
             kext["readme"] = re.findall(r"^\s*[-*]\s+`([^`]+)`\s*\(`(Mac-[0-9A-F]{16})`\s*/\s*`([a-z0-9]+)`\)",
                                         section.group(1), re.MULTILINE)
+
+    wifi_identities: list[tuple[str, str]] = []
+    if "kDroppedWifiT2Identities" in manifest:
+        wifi_identities = re.findall(
+            r'\{\s*"([^"]+)"\s*,\s*0x[0-9A-Fa-f]+\s*,\s*"([^"]+)"\s*\}',
+            _array_body(manifest, "kDroppedWifiT2Identities", "src/t2_manifest.cpp"),
+        )
+    kext["wifi_identities"] = wifi_identities
+    m_sys_wifi = re.search(r'\bkSystemWifiPrefix\s*\[\s*\]\s*=\s*"([^"]+)"\s*;', manifest)
+    m_loc_wifi = re.search(r'\bkLocalWifiPrefix\s*\[\s*\]\s*=\s*"([^"]+)"\s*;', manifest)
+    kext["wifi_system_prefix"] = m_sys_wifi.group(1) if m_sys_wifi else ""
+    kext["wifi_local_prefix"] = m_loc_wifi.group(1) if m_loc_wifi else ""
+
+    wifi_pci_matches: set[str] = set()
+    inj_plist = root / "wifi" / "T2WLANInjector.kext" / "Contents" / "Info.plist"
+    if inj_plist.is_file():
+        try:
+            inj = plistlib.loads(inj_plist.read_bytes())
+            for pers in (inj.get("IOKitPersonalities") or {}).values():
+                if isinstance(pers, dict):
+                    for match in pers.get("IONameMatch") or []:
+                        if isinstance(match, str):
+                            wifi_pci_matches.add(match.lower())
+        except Exception as error:
+            raise SourceError(f"reading {inj_plist.relative_to(root)} failed: {error}") from error
+    kext["wifi_pci_matches"] = wifi_pci_matches
+
+    wifi_manifests: dict[str, set[tuple[str, int]]] = {}
+    manifests_dir = root / "wifi" / "manifests"
+    if manifests_dir.is_dir():
+        for mpath in sorted(manifests_dir.glob("*.json")):
+            try:
+                doc = json.loads(mpath.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as error:
+                raise SourceError(f"reading {mpath.relative_to(root)} failed: {error}") from error
+            for item in doc.get("entries") or []:
+                relpath = item.get("relpath")
+                sha = item.get("sha256")
+                size = item.get("size")
+                if isinstance(relpath, str) and isinstance(sha, str) and type(size) is int:
+                    wifi_manifests.setdefault(relpath, set()).add((sha.lower(), size))
+    kext["wifi_manifests"] = wifi_manifests
     return kext
 
 
@@ -288,6 +333,67 @@ def _docstring_nodes(tree: ast.AST) -> set[int]:
     return ids
 
 
+def _find_top_level_value(tree: ast.Module, name: str):
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets):
+            return node.value
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == name:
+            return node.value
+    return None
+
+
+def _parse_t2_wifi_data(package_dir: Path) -> dict | None:
+    wifi_data_path = package_dir / "datasets" / "t2_wifi_data.py"
+    if not wifi_data_path.is_file():
+        return None
+    tree = _parse_python(wifi_data_path)
+
+    def _literal(name: str, default):
+        val = _find_top_level_value(tree, name)
+        if val is None:
+            return default
+        try:
+            return ast.literal_eval(val)
+        except (ValueError, TypeError) as error:
+            raise SourceError(f"parsing {name} in datasets/t2_wifi_data.py failed: {error}") from error
+
+    verified_models = _literal("T2_DROPPED_WIFI_VERIFIED_MODELS", {})
+    pending_models = _literal("T2_DROPPED_WIFI_PENDING_MODELS", {})
+    chip_device_ids = _literal("T2_DROPPED_WIFI_CHIP_DEVICE_IDS", {})
+    verified_manifests = _literal("T2_WIFI_VERIFIED_MANIFESTS", {})
+
+    local_root = ""
+    system_root = ""
+    fw_helper = package_dir / "support" / "t2_wifi_firmware.py"
+    if fw_helper.is_file():
+        fw_tree = _parse_python(fw_helper)
+        for var_name, target_key in (
+            ("LOCAL_WIFI_FIRMWARE_ROOT", "local"),
+            ("SYSTEM_WIFI_FIRMWARE_ROOT", "system"),
+        ):
+            val = _find_top_level_value(fw_tree, var_name)
+            raw_path = ""
+            if isinstance(val, ast.Call) and val.args and isinstance(val.args[0], ast.Constant) and isinstance(val.args[0].value, str):
+                raw_path = val.args[0].value
+            elif isinstance(val, ast.Constant) and isinstance(val.value, str):
+                raw_path = val.value
+            if raw_path:
+                norm = "/" + raw_path.strip("/") + "/"
+                if target_key == "local":
+                    local_root = norm
+                else:
+                    system_root = norm
+
+    return {
+        "verified_models": verified_models,
+        "pending_models": pending_models,
+        "chip_device_ids": chip_device_ids,
+        "verified_manifests": verified_manifests,
+        "local_root": local_root,
+        "system_root": system_root,
+    }
+
+
 def read_bridgepatcher(bp_root: Path) -> dict:
     """Parse BridgePatcher datasets and Python string literals statically via ast (no code execution)."""
     package_dir = _package_dir(bp_root)
@@ -296,6 +402,7 @@ def read_bridgepatcher(bp_root: Path) -> dict:
     tahoe = os_values["tahoe"]
     t2_macs = _parse_t2_macs(datasets / "model_array.py")
     smbios = _parse_smbios_data(datasets / "smbios_data.py", os_values)
+    wifi = _parse_t2_wifi_data(package_dir)
 
     models = {}
     for model in t2_macs:
@@ -334,7 +441,7 @@ def read_bridgepatcher(bp_root: Path) -> dict:
         for node in string_nodes:
             for arg in BOOT_ARG_RE.findall(node.value):
                 boot_args.setdefault(arg, f"{path.relative_to(bp_root).as_posix()}:{getattr(node, 'lineno', 1)}")
-    return {"models": models, "board_to_model": board_to_model, "boot_args": boot_args}
+    return {"models": models, "board_to_model": board_to_model, "boot_args": boot_args, "wifi": wifi}
 
 
 # ----------------------------------------------------------------------------
@@ -418,6 +525,66 @@ def check(kext: dict, bp: dict) -> list:
         if arg not in kext["strings"]:
             report("unknown-boot-arg", arg, f"BridgePatcher uses {arg} ({where_used}), but T2TahoeFixup doesn't know "
                                             "that boot-arg - it does nothing")
+
+    wifi = bp.get("wifi")
+    if isinstance(wifi, dict):
+        expected_wifi_models: dict[str, tuple[str, str]] = {}
+        for table in (wifi.get("verified_models") or {}, wifi.get("pending_models") or {}):
+            for model, pair in table.items():
+                if isinstance(model, str) and isinstance(pair, (tuple, list)) and len(pair) == 2:
+                    expected_wifi_models[model] = (str(pair[0]), str(pair[1]))
+
+        kext_wifi_set = set(kext.get("wifi_identities") or [])
+        expected_wifi_identities: set[tuple[str, str]] = set()
+        for model, (_chip, subdir) in sorted(expected_wifi_models.items()):
+            mdata = bp["models"].get(model)
+            if not mdata or not mdata.get("bridge"):
+                continue
+            ident = (mdata["bridge"], mdata["board"])
+            expected_wifi_identities.add(ident)
+            if ident not in kext_wifi_set:
+                report("wifi-dropped-model", f"{model} ({mdata['board']})",
+                       f"{model} ({mdata['bridge']}) is in BridgePatcher's t2_wifi_data.py, "
+                       "but missing from kDroppedWifiT2Identities in src/t2_manifest.cpp")
+            chip_prefix = subdir.split("__", 1)[0] + "__"
+            if chip_prefix not in kext["strings"]:
+                report("wifi-firmware-path", chip_prefix,
+                       f"BridgePatcher expects Wi-Fi firmware prefix {chip_prefix} ({model}), "
+                       "but src/ does not reference it")
+
+        for bridge, board in sorted(kext_wifi_set - expected_wifi_identities):
+            report("wifi-dropped-model", f"{bridge} ({board})",
+                   "kDroppedWifiT2Identities lists a model not present in BridgePatcher's t2_wifi_data.py")
+
+        if wifi.get("local_root") and kext.get("wifi_local_prefix") != wifi["local_root"]:
+            report("wifi-firmware-path", "kLocalWifiPrefix",
+                   f"T2TahoeFixup uses {kext.get('wifi_local_prefix')!r}, but BridgePatcher stages to {wifi['local_root']!r}")
+        if wifi.get("system_root") and kext.get("wifi_system_prefix") != wifi["system_root"]:
+            report("wifi-firmware-path", "kSystemWifiPrefix",
+                   f"T2TahoeFixup uses {kext.get('wifi_system_prefix')!r}, but BridgePatcher expects {wifi['system_root']!r}")
+
+        pci_matches = kext.get("wifi_pci_matches") or set()
+        for chip, dev_id in sorted((wifi.get("chip_device_ids") or {}).items()):
+            if type(dev_id) is not int:
+                continue
+            expected_pci = f"pci14e4,{dev_id:04x}"
+            if expected_pci not in pci_matches:
+                report("wifi-pci-id", f"{chip} ({expected_pci})",
+                       f"BridgePatcher expects {expected_pci} for {chip}, but T2WLANInjector.kext IONameMatch doesn't include it")
+
+        kext_manifests = kext.get("wifi_manifests") or {}
+        for subdir, files in sorted((wifi.get("verified_manifests") or {}).items()):
+            if not isinstance(files, dict):
+                continue
+            for filename, meta in sorted(files.items()):
+                if not (isinstance(meta, (tuple, list)) and len(meta) == 2):
+                    continue
+                relpath = f"{subdir}/{filename}"
+                expected_digest = (str(meta[0]).lower(), int(meta[1]))
+                if expected_digest not in kext_manifests.get(relpath, set()):
+                    report("wifi-manifest-digest", relpath,
+                           f"BridgePatcher verified digest ({expected_digest[0][:12]}..., {expected_digest[1]} B) "
+                           "is missing from wifi/manifests/*.json in T2TahoeFixup")
     return problems
 
 
