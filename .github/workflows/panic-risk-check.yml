@@ -44,26 +44,138 @@ jobs:
           persist-credentials: false
 
       - name: Run panic-risk check
+        id: check
         env:
           EVENT: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          set -euo pipefail
+          set +e
           out="$RUNNER_TEMP/panic-risk-check"
           mkdir -p "$out"
           script="trusted/scripts/check_panic_risks.py"
           if [ ! -f "$script" ]; then
             script="pr/scripts/check_panic_risks.py"
           fi
-          set +e
           if [ "$EVENT" = "pull_request" ]; then
-            python3 -I "$script" --root pr --baseline trusted --summary "$out/summary.md"
+            # Read by panic-risk-report.yml, which re-checks it against the API
+            echo "$PR_NUMBER" > "$out/pr-number"
+            python3 -I "$script" --root pr --baseline trusted --json "$out/result.json" --summary "$out/summary.md"
           else
-            python3 -I "$script" --root trusted --summary "$out/summary.md"
+            python3 -I "$script" --root trusted --json "$out/result.json" --summary "$out/summary.md"
           fi
           rc=$?
-          set -e
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
           [ -f "$out/summary.md" ] && cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$EVENT" = "pull_request" ]; then
-            exit "$rc"
-          fi
           exit 0
+
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: panic-risk-check
+          path: ${{ runner.temp }}/panic-risk-check/
+          retention-days: 3
+          if-no-files-found: ignore
+
+      # PRs fail on new problems only (problems already on main are listed in
+      # the PR comment and the tracking issue). Outside PRs there is no
+      # baseline, so every problem on main fails the run.
+      - name: Fail on problems
+        if: steps.check.outputs.rc != '0'
+        env:
+          CHECK_RC: ${{ steps.check.outputs.rc }}
+        run: |
+          if [ "$CHECK_RC" = "2" ]; then
+            echo "::error::The panic-risk check could not run - see the log above"
+          else
+            echo "::error::Panic or process-spoofing risks found - see the summary"
+          fi
+          exit 1
+
+  # Outside PRs: keep the result in one tracking issue. PR comments are posted
+  # by panic-risk-report.yml (workflow_run), because PRs from forks only get a
+  # read-only token here.
+  report:
+    name: Update tracking issue
+    needs: check
+    if: >-
+      always() && needs.check.result != 'skipped' && needs.check.result != 'cancelled' &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Download result
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name panic-risk-check --dir "$RUNNER_TEMP/result" || echo "::warning::No result to download"
+
+      - name: Update tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK_RESULT: ${{ needs.check.result }}
+        shell: python3 -I {0}
+        run: |
+          import json, os, subprocess
+          from pathlib import Path
+
+          MARKER = "<!-- panic-risk-report -->"
+          TITLE = "Panic-risk check: problems on main"
+          MAX = 150
+          repo, sha = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_SHA"]
+          run_url = f"{os.environ['GITHUB_SERVER_URL']}/{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+          result_dir = Path(os.environ["RUNNER_TEMP"]) / "result"
+
+          def gh(*args, data=None):
+              return subprocess.run(["gh", *args], input=data, text=True, capture_output=True, check=True).stdout
+
+          try:
+              result = json.loads((result_dir / "result.json").read_text(encoding="utf-8"))
+          except (OSError, ValueError):
+              result = None
+          fatal = result["fatal"] if result else f"no result was produced (check job: {os.environ['CHECK_RESULT']})"
+          problems = result["new"] if result else []
+
+          def esc(s):
+              s = str(s).replace("|", "\\|").replace("`", "'").replace("\n", " ").replace("@", "@\u200b")
+              return s[:500]
+
+          issues = json.loads(gh("api", "--paginate", "--slurp",
+                                 f"repos/{repo}/issues?state=all&creator=github-actions%5Bbot%5D&per_page=100"))
+          ours = [i for page in issues for i in page if "pull_request" not in i and MARKER in (i.get("body") or "")]
+          existing = next((i for i in ours if i["state"] == "open"), ours[0] if ours else None)
+          where = f"`main` (at {sha[:7]})"
+
+          if not fatal and not problems:
+              if existing and existing["state"] == "open":
+                  gh("issue", "comment", str(existing["number"]), "--repo", repo, "--body-file", "-",
+                     data=f"✅ {where}: everything passes now ([run]({run_url})). Closing.")
+                  gh("issue", "close", str(existing["number"]), "--repo", repo, "--reason", "completed")
+              raise SystemExit(0)
+
+          body = (f"{MARKER}\nAutomatic report of the panic-risk & process-spoof check on {where}, [run]({run_url}). "
+                  "Updated on every push to `main` that touches `src/`; closed automatically once everything passes.\n\n"
+                  "**Why this matters:** these checks catch a policy gate that fails open and spoofing that reaches "
+                  "processes it must never touch - both can panic the kernel or break unrelated system daemons.\n\n")
+          if fatal:
+              body += f"## ❌ The check could not run\n\n`{esc(fatal)}`\n\nSee the [run log]({run_url}).\n\n"
+          if problems:
+              body += f"## ❌ {len(problems)} problem(s)\n\n| Rule | Where | Problem |\n|---|---|---|\n"
+              body += "\n".join(f"| `{esc(p['rule'])}` | `{esc(p['subject'])}` | {esc(p['message'])} |" for p in problems[:MAX])
+              if len(problems) > MAX:
+                  body += f"\n\n…and {len(problems) - MAX} more - see the [run log]({run_url})."
+              body += "\n"
+          body = body[:64000]
+
+          if existing:
+              gh("issue", "edit", str(existing["number"]), "--repo", repo, "--title", TITLE, "--body-file", "-", data=body)
+              if existing["state"] == "closed":
+                  gh("issue", "reopen", str(existing["number"]), "--repo", repo)
+                  gh("issue", "comment", str(existing["number"]), "--repo", repo, "--body-file", "-",
+                     data=f"⚠️ Back on main ({sha[:7]}, [run]({run_url})) - see the updated description.")
+          else:
+              gh("issue", "create", "--repo", repo, "--title", TITLE, "--body-file", "-", data=body)
