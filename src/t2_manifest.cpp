@@ -742,13 +742,17 @@ constexpr TargetApBoardEntry kTargetApBoardIds[] = {
 // identities via libimage4 (IODeviceTree:/options ApBoardID).
 // Explicitly excludes bridgeOS/EFI firmware updaters (bridgeosupdated,
 // bridgeOSUpdate, FirmwareUpdateLauncher, efiupdater, remoted, eoshostd),
-// kernel_task, and user diagnostic utilities.
+// launchd (handled strictly inside AppleImage4::_img4_firmware_execute),
+// kernel_task, unrelated com.apple.Mobile* daemons, and installer diagnostics.
 constexpr const char *kApBoardSpoofTargets[] = {
 	"com.apple.MobileSoftwareUpdate.",
+	"com.apple.MobileSoftwareUpdate.CleanupPreparePathService",
+	"com.apple.MobileSoftwareUpdate.CryptegraftService",
+	"com.apple.MobileSoftwareUpdate.UpdateBrainService",
 	"com.apple.NRD.",
 	"com.apple.mobile.softwareupdated",
-	"UpdateBrain",
-	"Cryptegraft",
+	"UpdateBrainService",
+	"CryptegraftService",
 	"cryptegraft",
 	"MobileSoftwareUpdate",
 	"OSInstaller",
@@ -761,12 +765,12 @@ constexpr const char *kApBoardSpoofTargets[] = {
 	"system_installd",
 	"installd",
 	"OSUpdateAssistant",
-	"osupdateassist",
+	"osupdateassistd",
 	"macOS Update Assistant",
-	"macOS-Updateass",
+	"macOS-Updateassistent",
 	"Install macOS",
 	"bootinstalld",
-	"CleanupPrepare",
+	"CleanupPreparePathService",
 	"ramrod",
 	"cryptexd",
 	"cryptexctl",
@@ -779,19 +783,22 @@ constexpr const char *kApBoardSpoofTargets[] = {
 // Stage 1 unarchivers, and bridgeOS/EFI firmware updaters.
 constexpr const char *kBuildManifestPatchTargets[] = {
 	"com.apple.MobileSoftwareUpdate.",
+	"com.apple.MobileSoftwareUpdate.CleanupPreparePathService",
+	"com.apple.MobileSoftwareUpdate.CryptegraftService",
+	"com.apple.MobileSoftwareUpdate.UpdateBrainService",
 	"com.apple.NRD.",
-	"UpdateBrain",
-	"Cryptegraft",
+	"UpdateBrainService",
+	"CryptegraftService",
 	"cryptegraft",
 	"MobileSoftwareUpdate",
 	"OSInstaller",
 	"OSISetup",
 	"OSUpdateAssistant",
-	"osupdateassist",
+	"osupdateassistd",
 	"macOS Update Assistant",
-	"macOS-Updateass",
+	"macOS-Updateassistent",
 	"bootinstalld",
-	"CleanupPrepare",
+	"CleanupPreparePathService",
 	"ramrod",
 	"cryptexd",
 	"cryptexctl",
@@ -825,7 +832,7 @@ constexpr const char *kStage1UnarchiveTargets[] = {
 
 constexpr const char *kStage2UpdateTargets[] = {
 	"UpdateBrain",
-	"com.apple.Mobile",
+	"com.apple.MobileSoftwareUpdate.",
 	"Cryptegraft",
 	"cryptegraft",
 	"OSInstaller",
@@ -862,12 +869,34 @@ bool matchesProcessTargetList(const char *procName, const char *const *targets, 
 			return true;
 
 		size_t targetLen = strlen(target);
-		// BSD p_comm truncates process names at 16 characters.
-		if (nameLen == 16 && targetLen >= 17 && strncmp(procName, target, 16) == 0)
+		// Explicit reverse-DNS namespace prefix (e.g. "com.apple.MobileSoftwareUpdate.",
+		// "com.apple.NRD."): match full or 32-char p_name, never 16-char "com.apple.Mobile".
+		if (targetLen > 0 && target[targetLen - 1] == '.') {
+			if (nameLen >= targetLen && strncmp(procName, target, targetLen) == 0)
+				return true;
+			continue;
+		}
+
+		// Explicit app-bundle title prefix ("Install macOS <ReleaseName>"): require space boundary.
+		if (strcmp(target, "Install macOS") == 0) {
+			if (nameLen > targetLen && procName[targetLen] == ' ' &&
+			    strncmp(procName, target, targetLen) == 0) {
+				return true;
+			}
+			continue;
+		}
+
+		// XNU proc_selfname() copies p->p_name (32 chars + NUL).
+		if (nameLen == 32 && targetLen > 32 && strncmp(procName, target, 32) == 0)
 			return true;
 
-		if (strncmp(procName, target, targetLen) == 0)
+		// BSD p_comm truncates at 16 chars; skip reverse-DNS "com.apple.*" targets so
+		// unrelated com.apple.Mobile* daemons cannot collide on "com.apple.Mobile".
+		if (nameLen == 16 && targetLen > 16 &&
+		    strncmp(target, "com.apple.", 10) != 0 &&
+		    strncmp(procName, target, 16) == 0) {
 			return true;
+		}
 	}
 	return false;
 }

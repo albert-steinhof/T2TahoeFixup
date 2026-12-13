@@ -656,7 +656,7 @@ __attribute__((noinline)) int handleNameiIntercept(void *rawNdp, bool *didHandle
 	if (copyErr != 0 || pathBuf[0] == '\0')
 		return 0;
 
-	bool isWifiFwPath = isWifiFirmwareRedirectCandidate(pathBuf);
+	bool isWifiFwPath = state.isDroppedWifiModel && isWifiFirmwareRedirectCandidate(pathBuf);
 	if (isWifiFwPath) {
 		if (!isReadOnlyManifestNameiOp(ndp->cn_nameiop, ndp->ni_op))
 			return 0;

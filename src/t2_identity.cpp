@@ -6,6 +6,7 @@
 #include <IOKit/IONotifier.h>
 #include <IOKit/IORegistryEntry.h>
 #include <IOKit/IOService.h>
+#include <kern/thread.h>
 #include <libkern/c++/OSData.h>
 #include <libkern/c++/OSDictionary.h>
 #include <libkern/c++/OSString.h>
@@ -22,6 +23,7 @@ namespace {
 using t_sysctlHandler = int (*)(struct sysctl_oid *oidp, void *arg1, int arg2, struct sysctl_req *req);
 using t_copyPropertyWithGUIDAndName = OSObject *(*)(const void *self, const uint8_t *guid, const char *name);
 using t_efiNvramCopyProperty = OSObject *(*)(const void *self, const OSSymbol *aKey, bool bypassPermission);
+using t_img4FirmwareExecute = void (*)(void *fw, const void *chip, const void *nonce);
 
 // Apple Secure Boot NVRAM GUID: 94B73556-2197-4702-82A8-3E1337DAFBFB
 // Apple Vendor NVRAM GUID:      4D1EDE05-38C7-4A6A-9CC6-4BCCA8B38C14
@@ -48,6 +50,14 @@ t_sysctlHandler orgHwModelHandler = nullptr;
 t_sysctlHandler orgHwTargetHandler = nullptr;
 t_copyPropertyWithGUIDAndName orgCopyPropertyWithGUIDAndName = nullptr;
 t_efiNvramCopyProperty orgEfiNvramCopyProperty = nullptr;
+t_img4FirmwareExecute orgImg4FirmwareExecute = nullptr;
+
+// Non-relaxed x86 Cryptex1 chip descriptors used by apfs.kext when validating
+// down-level Safari Cryptexes (volume_type 3/4), resolved from AppleImage4.
+const void *sChipCryptex1BootX86 = nullptr;
+const void *sChipCryptex1GenericX86 = nullptr;
+constexpr size_t kImg4ThreadSlots = 8;
+thread_t sImg4CryptexThreads[kImg4ThreadSlots] {};
 
 // Persistent kext-owned spoof objects so AppleEFINVRAM::getProperty() callers
 // (which immediately release() the object returned by copyProperty() and assume
@@ -57,6 +67,7 @@ OSData *sSpoofModelData[2][2] {}; // [uppercase][hadTrailingNul]
 OSString *sSpoofModelString[2] {}; // [uppercase]
 const OSSymbol *sSecureBootPolicyKey = nullptr;
 int32_t sSecureBootPolicyGate = kPolicyGateUnknown;
+bool sLoggedPolicyAbsent = false;
 
 IONotifier *notifyHost = nullptr;
 IONotifier *notifyACM = nullptr;
@@ -353,15 +364,18 @@ bool publishSecureBootPolicyDecision(int32_t decision) {
 
 // AppleImage4 only enables __img4_chip_ap_hybrid_relaxed (__property_relax_BORD ->
 // __chip_cryptex1_boot_x86_void) when AppleSecureBootPolicy == 0x00 (No Security).
-// Never return a mismatched ApBoardID/HardwareModel under Medium or Full Security.
+// Always fail closed if AppleSecureBootPolicy is absent or not 0x00, even under
+// -t2tahoeforce, so Medium/Full Security never receives a mismatched ApBoardID.
+// Avoid latching kPolicyGateBlocked on a null lookup so an early-boot read before
+// NVRAM populates AppleSecureBootPolicy cannot permanently disable spoofing.
 bool evaluateSecureBootPolicyObject(LIBKERN_CONSUMED OSObject *policyObj) {
 	if (!policyObj) {
-		int32_t decision = state.isForced ? kPolicyGateAllowed : kPolicyGateBlocked;
-		if (publishSecureBootPolicyDecision(decision)) {
-			SYSLOG("t2fixup", "AppleSecureBootPolicy absent; NVRAM identity spoof %s",
-			       decision == kPolicyGateAllowed ? "allowed via -t2tahoeforce" : "disabled");
+		bool expected = false;
+		if (__atomic_compare_exchange_n(&sLoggedPolicyAbsent, &expected, true,
+		                                false, __ATOMIC_RELAXED, __ATOMIC_RELAXED)) {
+			SYSLOG("t2fixup", "AppleSecureBootPolicy absent; failing closed until readable");
 		}
-		return __atomic_load_n(&sSecureBootPolicyGate, __ATOMIC_ACQUIRE) == kPolicyGateAllowed;
+		return false;
 	}
 
 	uint32_t policy = UINT32_MAX;
@@ -505,12 +519,68 @@ LIBKERN_RETURNS_RETAINED OSObject *spoofHardwareModelObject(LIBKERN_CONSUMED OSO
 	return cached;
 }
 
+int enterImg4CryptexThread() {
+	thread_t self = current_thread();
+	if (!self)
+		return -1;
+	for (size_t i = 0; i < kImg4ThreadSlots; ++i) {
+		thread_t expected = nullptr;
+		if (__atomic_compare_exchange_n(&sImg4CryptexThreads[i], &expected, self,
+		                                false, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED)) {
+			return static_cast<int>(i);
+		}
+	}
+	return -1;
+}
+
+void leaveImg4CryptexThread(int slot) {
+	if (slot >= 0 && static_cast<size_t>(slot) < kImg4ThreadSlots)
+		__atomic_store_n(&sImg4CryptexThreads[slot], nullptr, __ATOMIC_RELEASE);
+}
+
+bool isCurrentThreadInImg4Cryptex() {
+	thread_t self = current_thread();
+	if (!self)
+		return false;
+	for (size_t i = 0; i < kImg4ThreadSlots; ++i) {
+		if (__atomic_load_n(&sImg4CryptexThreads[i], __ATOMIC_ACQUIRE) == self)
+			return true;
+	}
+	return false;
+}
+
+bool shouldSpoofNvramVar(const char *procName, SecureBootNvramVar var) {
+	if (isApBoardIdSpoofProcess(procName))
+		return true;
+	// Scope non-installer callers (e.g. launchd/libignition grafting down-level
+	// Safari Cryptexes) strictly to synchronous AppleImage4 BORD validation.
+	return var == SecureBootNvramVar::ApBoardID && isCurrentThreadInImg4Cryptex();
+}
+
+void hookImg4FirmwareExecute(void *fw, const void *chip, const void *nonce) {
+	if (!orgImg4FirmwareExecute)
+		return;
+
+	if (!state.isDormant && !state.isNativeSupported && !state.noApBoardFix && chip != nullptr) {
+		const void *bootChip = __atomic_load_n(&sChipCryptex1BootX86, __ATOMIC_ACQUIRE);
+		const void *genericChip = __atomic_load_n(&sChipCryptex1GenericX86, __ATOMIC_ACQUIRE);
+		if ((bootChip && chip == bootChip) || (genericChip && chip == genericChip)) {
+			int slot = enterImg4CryptexThread();
+			orgImg4FirmwareExecute(fw, chip, nonce);
+			leaveImg4CryptexThread(slot);
+			return;
+		}
+	}
+
+	orgImg4FirmwareExecute(fw, chip, nonce);
+}
+
 __attribute__((noinline)) LIBKERN_RETURNS_RETAINED OSObject *copySpoofedDtNvramVar(const void *self, const uint8_t *guid,
                                                                                    const char *name, SecureBootNvramVar var) {
 	char procName[64] {};
 	proc_selfname(procName, sizeof(procName));
 	procName[sizeof(procName) - 1] = '\0';
-	if (!isApBoardIdSpoofProcess(procName) || !isDtSecureBootPolicySafe(self))
+	if (!shouldSpoofNvramVar(procName, var) || !isDtSecureBootPolicySafe(self))
 		return orgCopyPropertyWithGUIDAndName(self, guid, name);
 
 	OSObject *orig = orgCopyPropertyWithGUIDAndName(self, guid, name);
@@ -546,7 +616,7 @@ __attribute__((noinline)) LIBKERN_RETURNS_RETAINED OSObject *copySpoofedEfiNvram
 	char procName[64] {};
 	proc_selfname(procName, sizeof(procName));
 	procName[sizeof(procName) - 1] = '\0';
-	if (!isApBoardIdSpoofProcess(procName) || !isEfiSecureBootPolicySafe(self))
+	if (!shouldSpoofNvramVar(procName, var) || !isEfiSecureBootPolicySafe(self))
 		return orgEfiNvramCopyProperty(self, aKey, bypassPermission);
 
 	OSObject *orig = orgEfiNvramCopyProperty(self, aKey, bypassPermission);
@@ -748,6 +818,42 @@ void hookEfiNvramSymbols(KernelPatcher &patcher, size_t index, mach_vm_address_t
 		}
 		patcher.clearError();
 		orgEfiNvramCopyProperty = nullptr;
+	}
+}
+
+void hookImage4Symbols(KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size) {
+	if (state.noApBoardFix || state.isNativeSupported || state.isDormant || orgImg4FirmwareExecute)
+		return;
+
+	mach_vm_address_t bootChip = patcher.solveSymbol(index, "__img4_chip_cryptex1_boot_x86");
+	if (!bootChip)
+		patcher.clearError();
+	mach_vm_address_t genericChip = patcher.solveSymbol(index, "__img4_chip_cryptex1_generic_x86");
+	if (!genericChip)
+		patcher.clearError();
+
+	if (!bootChip && !genericChip)
+		return;
+
+	__atomic_store_n(&sChipCryptex1BootX86, reinterpret_cast<const void *>(bootChip), __ATOMIC_RELEASE);
+	__atomic_store_n(&sChipCryptex1GenericX86, reinterpret_cast<const void *>(genericChip), __ATOMIC_RELEASE);
+
+	KernelPatcher::RouteRequest req(
+		"_img4_firmware_execute",
+		hookImg4FirmwareExecute,
+		orgImg4FirmwareExecute);
+	if (patcher.routeMultiple(index, &req, 1, address, size)) {
+		SYSLOG("t2fixup", "Hooked AppleImage4::_img4_firmware_execute (id=%zu, bootChip=%d, genericChip=%d)",
+		       index, bootChip != 0 ? 1 : 0, genericChip != 0 ? 1 : 0);
+	} else {
+		auto err = patcher.getError();
+		if (index != KernelPatcher::KernelID) {
+			SYSLOG("t2fixup", "Failed to hook AppleImage4::_img4_firmware_execute in kext (%d)", err);
+		}
+		patcher.clearError();
+		orgImg4FirmwareExecute = nullptr;
+		__atomic_store_n(&sChipCryptex1BootX86, nullptr, __ATOMIC_RELEASE);
+		__atomic_store_n(&sChipCryptex1GenericX86, nullptr, __ATOMIC_RELEASE);
 	}
 }
 
