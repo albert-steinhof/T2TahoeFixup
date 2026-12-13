@@ -13,9 +13,9 @@ list. The Mac mini 2018 (Mac-7BA5B2DFE22DDD8C) and the MacBook Air 2020
 bridge-model list had them: the Tahoe installer stalled at the Apple logo unless
 -t2tahoeforce was set.
 
-Nothing of either tree is built. src/ is only read as text. BridgePatcher's
-datasets (smbios_data, model_array, os_data) are imported with every other
-BridgePatcher module replaced by an inert stub; its other code is only tokenized.
+Nothing of either tree is built or executed. src/ is read as text, and
+BridgePatcher's datasets (smbios_data, model_array, os_data) and Python files
+are parsed statically via ast (never imported or executed).
 
 Rules:
   source-unreadable      the lists below can be found in src/
@@ -42,25 +42,23 @@ Rules:
 
 Usage:
   check_bridgepatcher.py --root DIR --bridgepatcher DIR [--baseline DIR]
-                         [--json OUT] [--summary OUT.md] [--issue-body OUT.md]
+                         [--json OUT] [--summary OUT.md]
 
 Exit code: 0 = OK, 1 = problems (new ones, if --baseline is given),
            2 = the check itself could not run against --root.
 """
 
 import argparse
-import io
+import ast
 import json
 import re
 import sys
-import tokenize
-import types
 from pathlib import Path
 
 BOARD_ID_RE = re.compile(r"Mac-[0-9A-F]{16}")
 BOOT_ARG_RE = re.compile(r"(?<![\w-])(-t2[a-z0-9]+|t2tahoe-[a-z0-9]+)(?![\w-])")
 STRING_RE = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
-PACKAGES = ("bridgepatcher", "opencore_legacy_patcher")  # branding: legacy - package name before the rename
+PACKAGES = ("bridgepatcher", "opencore_legacy_patcher")  # current and pre-rename package directories
 README_SECTION = "Supported Dropped T2 Models"
 BP_URL = "https://github.com/bridgepatcher/BridgePatcher"
 
@@ -164,73 +162,178 @@ def _package_dir(bp_root: Path) -> Path:
     raise SourceError(f"{bp_root} has no {PACKAGES[0]}/datasets/smbios_data.py - is it a BridgePatcher checkout?")
 
 
-def read_bridgepatcher(bp_root: Path) -> dict:
-    """Import only the datasets; every other BridgePatcher module is an inert stub."""
-    import importlib.abc
-    import importlib.machinery
-    from unittest import mock
-
-    package_dir = _package_dir(bp_root)
-    alias = "_bp_check"
-
-    class _Stubs(importlib.abc.MetaPathFinder, importlib.abc.Loader):
-        def find_spec(self, name, path=None, target=None):
-            if name.startswith(alias + ".") and not name.startswith(alias + ".datasets"):
-                return importlib.machinery.ModuleSpec(name, self, is_package=True)
-            return None
-
-        def create_module(self, spec):
-            module = mock.MagicMock()
-            module.__path__ = []
-            module.__spec__ = spec
-            return module
-
-        def exec_module(self, module):
-            pass
-
-    finder = _Stubs()
-    package = types.ModuleType(alias)
-    package.__path__ = [str(package_dir)]
-    sys.modules[alias] = package
-    sys.meta_path.insert(0, finder)
+def _parse_python(path: Path) -> ast.Module:
     try:
-        import importlib
-        smbios = importlib.import_module(f"{alias}.datasets.smbios_data").smbios_dictionary
-        t2_macs = list(importlib.import_module(f"{alias}.datasets.model_array").T2Macs)
-        tahoe = int(importlib.import_module(f"{alias}.datasets.os_data").os_data.tahoe)
-    except Exception as error:  # noqa: BLE001 - anything here means the datasets can't be read
-        raise SourceError(f"importing BridgePatcher's datasets failed: {type(error).__name__}: {error}") from error
-    finally:
-        sys.meta_path.remove(finder)
-        for name in [n for n in sys.modules if n == alias or n.startswith(alias + ".")]:
-            del sys.modules[name]
+        return ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    except (OSError, SyntaxError, UnicodeDecodeError) as error:
+        raise SourceError(f"parsing {path.name} failed: {type(error).__name__}: {error}") from error
+
+
+def _extract_int_constant(node: ast.AST):
+    if isinstance(node, ast.Constant) and type(node.value) is int:
+        return node.value
+    if (
+        isinstance(node, ast.UnaryOp)
+        and isinstance(node.op, ast.USub)
+        and isinstance(node.operand, ast.Constant)
+        and type(node.operand.value) is int
+    ):
+        return -node.operand.value
+    return None
+
+
+def _parse_os_data(path: Path) -> dict[str, int]:
+    tree = _parse_python(path)
+    values: dict[str, int] = {}
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef) and node.name == "os_data":
+            for stmt in node.body:
+                target = None
+                value_node = None
+                if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 and isinstance(stmt.targets[0], ast.Name):
+                    target, value_node = stmt.targets[0].id, stmt.value
+                elif isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name) and stmt.value is not None:
+                    target, value_node = stmt.target.id, stmt.value
+                if target is not None and value_node is not None:
+                    int_val = _extract_int_constant(value_node)
+                    if int_val is not None:
+                        values[target] = int_val
+    if "tahoe" not in values:
+        raise SourceError("couldn't find os_data.tahoe in datasets/os_data.py")
+    return values
+
+
+def _parse_t2_macs(path: Path) -> list[str]:
+    tree = _parse_python(path)
+    for node in tree.body:
+        value_node = None
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "T2Macs" for t in node.targets):
+            value_node = node.value
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == "T2Macs":
+            value_node = node.value
+        if value_node is not None:
+            if not isinstance(value_node, (ast.List, ast.Tuple)):
+                raise SourceError("model_array.T2Macs is not a literal list/tuple")
+            macs = [
+                elt.value for elt in value_node.elts
+                if isinstance(elt, ast.Constant) and isinstance(elt.value, str)
+            ]
+            if macs:
+                return macs
+    raise SourceError("BridgePatcher's model_array.T2Macs is empty or has no model data")
+
+
+def _resolve_os_version(node: ast.AST, os_values: dict[str, int]):
+    int_val = _extract_int_constant(node)
+    if int_val is not None:
+        return int_val
+    if isinstance(node, ast.Attribute):
+        attr = node.attr
+        if attr == "value" and isinstance(node.value, ast.Attribute):
+            attr = node.value.attr
+        if attr in os_values:
+            return os_values[attr]
+    return None
+
+
+def _parse_smbios_data(path: Path, os_values: dict[str, int]) -> dict[str, dict]:
+    tree = _parse_python(path)
+    dict_node = None
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(
+            isinstance(t, ast.Name) and t.id == "smbios_dictionary" for t in node.targets
+        ):
+            dict_node = node.value
+        elif (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == "smbios_dictionary"
+        ):
+            dict_node = node.value
+    if not isinstance(dict_node, ast.Dict):
+        raise SourceError("couldn't find smbios_dictionary dict in datasets/smbios_data.py")
+
+    smbios: dict[str, dict] = {}
+    for key_node, val_node in zip(dict_node.keys, dict_node.values):
+        if not (isinstance(key_node, ast.Constant) and isinstance(key_node.value, str)):
+            continue
+        if not isinstance(val_node, ast.Dict):
+            continue
+        entry: dict = {}
+        for fk, fv in zip(val_node.keys, val_node.values):
+            if not (isinstance(fk, ast.Constant) and isinstance(fk.value, str)):
+                continue
+            if fk.value in ("Board ID", "SecureBootModel"):
+                if isinstance(fv, ast.Constant) and (fv.value is None or isinstance(fv.value, str)):
+                    entry[fk.value] = fv.value
+            elif fk.value == "Max OS Supported":
+                resolved = _resolve_os_version(fv, os_values)
+                if resolved is not None:
+                    entry[fk.value] = resolved
+        smbios[key_node.value] = entry
+    return smbios
+
+
+def _docstring_nodes(tree: ast.AST) -> set[int]:
+    ids: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body:
+            first = node.body[0]
+            if (
+                isinstance(first, ast.Expr)
+                and isinstance(first.value, ast.Constant)
+                and isinstance(first.value.value, str)
+            ):
+                ids.add(id(first.value))
+    return ids
+
+
+def read_bridgepatcher(bp_root: Path) -> dict:
+    """Parse BridgePatcher datasets and Python string literals statically via ast (no code execution)."""
+    package_dir = _package_dir(bp_root)
+    datasets = package_dir / "datasets"
+    os_values = _parse_os_data(datasets / "os_data.py")
+    tahoe = os_values["tahoe"]
+    t2_macs = _parse_t2_macs(datasets / "model_array.py")
+    smbios = _parse_smbios_data(datasets / "smbios_data.py", os_values)
 
     models = {}
     for model in t2_macs:
         data = smbios.get(model) or {}
-        if "Board ID" not in data or "Max OS Supported" not in data:
+        board = data.get("Board ID")
+        max_os = data.get("Max OS Supported")
+        if not isinstance(board, str) or max_os is None:
             continue
+        sbm = data.get("SecureBootModel")
         models[model] = {
-            "board": data["Board ID"],
-            "bridge": f"{data['SecureBootModel']}ap".lower() if data.get("SecureBootModel") else None,
-            "dropped": int(data["Max OS Supported"]) < tahoe,
+            "board": board,
+            "bridge": f"{sbm}ap".lower() if isinstance(sbm, str) and sbm else None,
+            "dropped": max_os < tahoe,
         }
     if not models:
         raise SourceError("BridgePatcher's model_array.T2Macs is empty or has no model data")
 
-    board_to_model = {v["Board ID"]: m for m, v in smbios.items() if isinstance(v, dict) and "Board ID" in v}
+    board_to_model = {
+        v["Board ID"]: m
+        for m, v in smbios.items()
+        if isinstance(v, dict) and isinstance(v.get("Board ID"), str)
+    }
 
     boot_args = {}
     for path in sorted(package_dir.rglob("*.py")):
         try:
-            tokens = list(tokenize.generate_tokens(io.StringIO(path.read_text(encoding="utf-8")).readline))
-        except (tokenize.TokenError, SyntaxError, UnicodeDecodeError):
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        except (OSError, SyntaxError, UnicodeDecodeError):
             continue
-        string_types = {tokenize.STRING} | ({tokenize.FSTRING_MIDDLE} if hasattr(tokenize, "FSTRING_MIDDLE") else set())
-        for token in tokens:
-            if token.type in string_types:
-                for arg in BOOT_ARG_RE.findall(token.string):
-                    boot_args.setdefault(arg, f"{path.relative_to(bp_root).as_posix()}:{token.start[0]}")
+        docstrings = _docstring_nodes(tree)
+        string_nodes = [
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docstrings
+        ]
+        string_nodes.sort(key=lambda n: (getattr(n, "lineno", 1), getattr(n, "col_offset", 0)))
+        for node in string_nodes:
+            for arg in BOOT_ARG_RE.findall(node.value):
+                boot_args.setdefault(arg, f"{path.relative_to(bp_root).as_posix()}:{getattr(node, 'lineno', 1)}")
     return {"models": models, "board_to_model": board_to_model, "boot_args": boot_args}
 
 

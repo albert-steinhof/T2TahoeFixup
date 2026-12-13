@@ -10,13 +10,13 @@ name: BridgePatcher Compatibility
 # so the Tahoe installer stalled at the Apple logo unless -t2tahoeforce was set.
 #
 # .github/scripts/check_bridgepatcher.py reads src/ and README.md as text and
-# imports only BridgePatcher's datasets (every other BridgePatcher module is an
-# inert stub). Nothing is built. It checks that every T2 Mac macOS Tahoe doesn't
-# support is in kDroppedBoardIds, kDroppedBoardModels and kDroppedT2Identities,
-# no Tahoe-supported Mac is, kNativeTahoeModels lists exactly the supported T2
-# Macs, the default spoof target is consistent, every board ID in src/ is a real
-# Mac's, the README list matches, and every T2TahoeFixup boot-arg BridgePatcher
-# uses exists in src/.
+# parses BridgePatcher's datasets and Python string literals statically via ast
+# without importing or executing any BridgePatcher code. Nothing is built. It
+# checks that every T2 Mac macOS Tahoe doesn't support is in kDroppedBoardIds,
+# kDroppedBoardModels and kDroppedT2Identities, no Tahoe-supported Mac is,
+# kNativeTahoeModels lists exactly the supported T2 Macs, the default spoof
+# target is consistent, every board ID in src/ is a real Mac's, the README list
+# matches, and every T2TahoeFixup boot-arg BridgePatcher uses exists in src/.
 #
 # Pull requests:
 #   Read-only. The check script comes from the base branch, so a PR can't change
@@ -24,11 +24,12 @@ name: BridgePatcher Compatibility
 #   that already exist on the base branch are listed separately and don't fail
 #   the PR.
 #
-# Outside pull requests (push to main, weekly, manual):
+# Outside pull requests (push to main, weekly, manual against main):
 #   BridgePatcher changes on its own schedule, so main is also checked weekly.
 #   The result is kept in one tracking issue ("BridgePatcher compatibility:
 #   problems on main"), opened when problems are found, updated on every run and
-#   closed automatically once everything passes.
+#   closed automatically once everything passes. Manual workflow_dispatch runs
+#   against a non-main bridgepatcher_ref skip updating the tracking issue.
 
 on:
   pull_request:
@@ -144,7 +145,8 @@ jobs:
     needs: check
     if: >-
       always() && needs.check.result != 'skipped' && needs.check.result != 'cancelled' &&
-      github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_dispatch' || inputs.bridgepatcher_ref == '' || inputs.bridgepatcher_ref == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
