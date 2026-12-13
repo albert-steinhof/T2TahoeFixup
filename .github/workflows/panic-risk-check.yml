@@ -1,0 +1,69 @@
+name: Panic-Risk & Process-Spoof Check
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "scripts/check_panic_risks.py"
+      - ".github/workflows/panic-risk-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "scripts/check_panic_risks.py"
+      - ".github/workflows/panic-risk-check.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: panic-risk-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Policy Gate & Process Matching
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout trusted tree
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          path: trusted
+          persist-credentials: false
+
+      - name: Checkout pull request
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: pr
+          persist-credentials: false
+
+      - name: Run panic-risk check
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/panic-risk-check"
+          mkdir -p "$out"
+          script="trusted/scripts/check_panic_risks.py"
+          if [ ! -f "$script" ]; then
+            script="pr/scripts/check_panic_risks.py"
+          fi
+          set +e
+          if [ "$EVENT" = "pull_request" ]; then
+            python3 -I "$script" --root pr --baseline trusted --summary "$out/summary.md"
+          else
+            python3 -I "$script" --root trusted --summary "$out/summary.md"
+          fi
+          rc=$?
+          set -e
+          [ -f "$out/summary.md" ] && cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$EVENT" = "pull_request" ]; then
+            exit "$rc"
+          fi
+          exit 0

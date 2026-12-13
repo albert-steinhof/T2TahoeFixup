@@ -237,6 +237,13 @@ verify:
 		--extra-asset $(WIFI_INJECTOR_ZIP) \
 		--extra-asset $(WIFI_HASHSTORE_ZIP)
 
+.PHONY: verify-kdk
+verify-kdk:
+	python3 scripts/verify_kdk_symbols.py \
+		--src $(CURDIR)/src \
+		--hashstore-kext $(WIFI_HASHSTORE_KEXT) \
+		--injector-kext $(WIFI_INJECTOR_KEXT)
+
 deps:
 	@if [ ! -d "$(MACKERNELSDK)" ]; then \
 		if [ -n "$(MACKERNELSDK_COMMIT)" ]; then \
