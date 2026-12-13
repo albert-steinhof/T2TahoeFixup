@@ -18,7 +18,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: panic-risk-report-${{ github.event.workflow_run.head_sha }}
+  group: panic-risk-report
   cancel-in-progress: false
 
 jobs:
@@ -85,31 +85,43 @@ jobs:
               result = None
 
           def items(key):
-              out = []
-              for p in (result or {}).get(key) or []:
-                  if isinstance(p, dict) and all(isinstance(p.get(k), str) for k in ("rule", "subject", "message")):
-                      out.append(p)
-              return out
+              raw = (result or {}).get(key)
+              if not isinstance(raw, list):
+                  return []
+              return [
+                  p for p in raw
+                  if isinstance(p, dict) and all(isinstance(p.get(k), str) for k in ("rule", "subject", "message"))
+              ]
 
           def esc(s):
-              s = re.sub(r"[\x00-\x1f]", " ", str(s))
-              s = s.replace("|", "\\|").replace("`", "'").replace("<", "&lt;").replace("@", "@​")
-              return s[:300]
+              s = re.sub(r"[\x00-\x1f\x7f]", " ", str(s))[:300]
+              s = re.sub(r"[&|`<>[\]\\]", lambda m: f"&#{ord(m.group(0))};", s)
+              return s.replace("@", "@\u200b")
 
           def table(rows):
               t = "| Rule | Where | Problem |\n|---|---|---|\n"
-              t += "\n".join(f"| `{esc(p['rule'])}` | `{esc(p['subject'])}` | {esc(p['message'])} |" for p in rows[:MAX])
+              t += "\n".join(f"| <code>{esc(p['rule'])}</code> | <code>{esc(p['subject'])}</code> | {esc(p['message'])} |" for p in rows[:MAX])
               if len(rows) > MAX:
                   t += f"\n\n…and {len(rows) - MAX} more - see the [run log]({run_url})."
               return t + "\n"
 
-          fatal = (result or {}).get("fatal") if result else f"no result was produced (check: {os.environ['CONCLUSION']})"
+          conclusion = os.environ["CONCLUSION"]
+          raw_fatal = (result or {}).get("fatal")
+          if result is None:
+              fatal = f"no result was produced (check: {conclusion})"
+          elif raw_fatal:
+              fatal = str(raw_fatal)
+          else:
+              fatal = None
           new, known = items("new"), items("known")
+          if not fatal and not new and conclusion != "success":
+              fatal = f"check finished with {conclusion} without reporting problems"
           clean = not fatal and not new and not known
 
           comments = json.loads(gh("api", "--paginate", "--slurp", f"repos/{repo}/issues/{pr}/comments?per_page=100"))
           existing = next((c for page in comments for c in page
-                           if c["user"]["login"] == "github-actions[bot]" and MARKER in (c.get("body") or "")), None)
+                           if (c.get("user") or {}).get("login") == "github-actions[bot]"
+                           and MARKER in (c.get("body") or "")), None)
 
           if clean and not existing:
               print("No problems and no earlier comment - nothing to post")
@@ -117,7 +129,7 @@ jobs:
 
           body = f"{MARKER}\n## Panic-risk & process-spoof check\n\nResult for {head_sha[:7]}, [run]({run_url}).\n\n"
           if fatal:
-              body += f"### ❌ The check could not run\n\n`{esc(fatal)}`\n\n"
+              body += f"### ❌ The check could not run\n\n<code>{esc(fatal)}</code>\n\n"
           if new:
               body += f"### ❌ {len(new)} new problem(s) in this PR\n\nThese fail the check.\n\n" + table(new) + "\n"
           if known:
@@ -131,4 +143,4 @@ jobs:
           if existing:
               gh("api", "-X", "PATCH", f"repos/{repo}/issues/comments/{existing['id']}", "-F", "body=@-", data=body)
           else:
-              gh("pr", "comment", str(pr), "--repo", repo, "--body-file", "-", data=body)
+              gh("api", "-X", "POST", f"repos/{repo}/issues/{pr}/comments", "-F", "body=@-", data=body)
