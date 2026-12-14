@@ -2,6 +2,10 @@
 
 Open-source Lilu kernel extension supporting Intel T2 Macs dropped from macOS Tahoe (Darwin 25).
 
+> [!WARNING]
+> **Do not install the Safari 27.2 update on macOS Tahoe if your EFI still uses `T2TahoeFixup 1.1.8` (bundled in `BridgePatcher 4.0.0 beta 1` / `4.0.0.2001000` and `4.0.0 beta 2` / `4.0.0.2002000`).**
+> Safari 27.2 (`Safari27.2TahoeAuto.pkg`) stages a down-level Safari Cryptex (`volume_type 4`) whose `BORD` check fails on the next reboot (`BORD: 13` / `ignite() returned 80`) under `1.1.8` and `1.1.7`. Pause automatic updates until you update `T2TahoeFixup.kext` to [`v1.1.9`](https://github.com/cook0001/T2TahoeFixup/releases/tag/v1.1.9). Systems already hitting `ignite() returned 80` can be recovered without wiping by following [Swapping Kext Files in an Existing OpenCore EFI](#swapping-kext-files-in-an-existing-opencore-efi).
+
 ## Scope
 
 When a dropped T2 Mac boots or installs macOS Tahoe, `T2TahoeFixup` performs six roles:
@@ -13,7 +17,7 @@ When a dropped T2 Mac boots or installs macOS Tahoe, `T2TahoeFixup` performs six
 5. Aliases dropped board-ID and bridge-model manifest paths at the VFS layer and dynamically clones all `BuildManifest.plist` identity variants with each dropped model's real `ApBoardID`, `DeviceClass`, `Ap,Target`, and `Ap,TargetType` (falling back to a shadow manifest when the source volume is read-only).
 6. Redirects read-only `wifiFirmwareLoader` lookups for dropped `BCM4355` (`C-4355__*`) and `BCM4377b` (`C-4377__*`) firmware paths from `/usr/share/firmware/wifi/` to SSV-safe `/usr/local/share/firmware/wifi/` (permitted by Apple's stock `wifiFirmwareLoader` sandbox profile) so Wi-Fi firmware can load without modifying the sealed system volume, and on those five dropped-Wi-Fi T2 models guards `AppleBCMWLANCoreMac` dynamic UCM Bluetooth-coexistence profile ioctls (`btc_profile` / `btc_profile_active`) with `kIOReturnUnsupported` so older donor firmware does not trigger a `BCME_BADLEN` watchdog reset.
 
-`AppleImage4` trust evaluation is intentionally not hooked; sealed ARV root-hash authentication on dropped T2 models should be handled in boot configuration rather than bypassing Image4 verification in kernel space.
+`AppleImage4` trust evaluation and signature/digest checks are never bypassed; `_img4_firmware_execute` is only observed read-only to thread-scope `ApBoardID` for non-relaxed x86 Cryptex1 descriptors (`__img4_chip_cryptex1_boot_x86` / `__img4_chip_cryptex1_generic_x86`) when `AppleSecureBootPolicy == 0x00`, while sealed ARV root-hash authentication remains handled in boot configuration.
 
 ## Supported Dropped T2 Models
 
@@ -29,6 +33,58 @@ When a dropped T2 Mac boots or installs macOS Tahoe, `T2TahoeFixup` performs six
 - `Macmini8,1` (`Mac-7BA5B2DFE22DDD8C` / `j174ap`)
 
 Genuine natively supported T2 Macs running their own board IDs remain dormant unless forced.
+
+## Swapping Kext Files in an Existing OpenCore EFI
+
+To update `T2TahoeFixup.kext` (or test a prerelease/CI build) on an existing BridgePatcher or OpenCore EFI without rebuilding the full EFI:
+
+1. **Download and extract the kext archive:**
+   Download `T2TahoeFixup-<version>-Release.zip` and `SHA256SUMS.txt` from [Releases](https://github.com/cook0001/T2TahoeFixup/releases/latest) (use `Debug` only when capturing `-t2dbg` logs). Verify the checksum and extract into a temporary folder:
+
+   ```sh
+   cd ~/Downloads
+   grep 'T2TahoeFixup-.*-Release\.zip' SHA256SUMS.txt | shasum -a 256 -c -
+   mkdir -p t2fixup-update
+   unzip -q T2TahoeFixup-<version>-Release.zip -d t2fixup-update
+   ```
+
+   If you downloaded a GitHub Actions PR/CI artifact instead of a Release asset, unzip the outer artifact archive first, then unzip the inner `T2TahoeFixup-...-Release.zip` to extract `T2TahoeFixup.kext`.
+
+2. **Identify and mount the EFI partition (ESP) you boot OpenCore from:**
+   Run `diskutil list` and locate the `EFI` partition (`diskXs1`) on the disk OpenCore actually loads from (internal SSD vs. external USB/SSD):
+
+   ```sh
+   diskutil list
+   sudo diskutil mount /dev/diskXs1
+   ```
+
+   Confirm `/Volumes/EFI/EFI/OC/Kexts/T2TahoeFixup.kext` is present (if another ESP is already mounted, check `mount | grep EFI` for `/Volumes/EFI 1`).
+
+3. **Back up the old bundle outside `EFI/OC/Kexts/` and replace it cleanly:**
+   Remove the old `.kext` directory before copying the new one rather than merging folders in Finder, and do not leave a renamed backup `.kext` inside `EFI/OC/Kexts/`.
+
+   ```sh
+   cp -R /Volumes/EFI/EFI/OC/Kexts/T2TahoeFixup.kext ~/Desktop/T2TahoeFixup-backup.kext
+   rm -rf /Volumes/EFI/EFI/OC/Kexts/T2TahoeFixup.kext
+   cp -R ~/Downloads/t2fixup-update/T2TahoeFixup.kext /Volumes/EFI/EFI/OC/Kexts/
+   ```
+
+   No `config.plist` edits are needed when updating `T2TahoeFixup.kext` across `1.1.x` releases: `BundlePath` (`T2TahoeFixup.kext`), `PlistPath` (`Contents/Info.plist`), and `ExecutablePath` (`Contents/MacOS/T2TahoeFixup`) are unchanged. If your EFI also bundles the companion Wi-Fi kexts (`T2WLANInjector.kext` and `T2WLANHashstore.kext`), update them with the same `rm -rf` and `cp -R` pattern.
+
+4. **Verify the version on disk and unmount the EFI partition:**
+
+   ```sh
+   plutil -extract CFBundleVersion raw /Volumes/EFI/EFI/OC/Kexts/T2TahoeFixup.kext/Contents/Info.plist
+   diskutil unmount /Volumes/EFI
+   ```
+
+5. **Reboot through OpenCore and confirm the loaded version:**
+
+   ```sh
+   kmutil showloaded --list-only --bundle-identifier org.t2tahoefixup.T2TahoeFixup
+   ```
+
+**Recovering a Mac that currently panics on boot:** If macOS Tahoe cannot boot (for example, `ignite() returned 80` after Safari 27.2 on `1.1.8`), run the same steps from a second macOS volume (such as Sequoia/Sonoma), from another Mac if OpenCore lives on an external drive, or from macOS Recovery Terminal (`diskutil mount /dev/diskXs1` without `sudo`).
 
 ## Boot Arguments
 

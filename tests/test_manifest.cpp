@@ -338,21 +338,29 @@ void testApBoardIdPolicy() {
 	assert(!t2fixup::isDroppedBridgeModel("\0\0", 2));
 	assert(!t2fixup::isDroppedBridgeModel(nullptr, 0));
 
-	// Positive MSU/Splat/Cryptex process matches (full, 32-char p_name, and 16-char p_comm).
+	// Positive MSU/Splat/Cryptex process matches (full, 32-char p_name, and safe 16-char p_comm).
 	assert(t2fixup::isApBoardIdSpoofProcess("com.apple.MobileSoftwareUpdate.UpdateBrainService"));
+	assert(t2fixup::isApBoardIdSpoofProcess("com.apple.MobileSoftwareUpdate.CleanupPreparePathService"));
+	assert(t2fixup::isApBoardIdSpoofProcess("com.apple.MobileSoftwareUpdate.CryptegraftService"));
 	assert(t2fixup::isApBoardIdSpoofProcess("com.apple.MobileSoftwareUpdate.U"));
 	assert(t2fixup::isApBoardIdSpoofProcess("com.apple.MobileSoftwareUpdate.C"));
 	assert(t2fixup::isApBoardIdSpoofProcess("com.apple.NRD.UpdateBrainService"));
+	assert(t2fixup::isApBoardIdSpoofProcess("com.apple.NRD.Up"));
 	assert(t2fixup::isApBoardIdSpoofProcess("com.apple.mobile.softwareupdated"));
-	assert(t2fixup::isApBoardIdSpoofProcess("com.apple.Mobile"));
 	assert(t2fixup::isApBoardIdSpoofProcess("UpdateBrainService"));
+	assert(t2fixup::isApBoardIdSpoofProcess("UpdateBrainServi"));
 	assert(t2fixup::isApBoardIdSpoofProcess("CryptegraftService"));
 	assert(t2fixup::isApBoardIdSpoofProcess("cryptegraft"));
 	assert(t2fixup::isApBoardIdSpoofProcess("OSInstaller"));
 	assert(t2fixup::isApBoardIdSpoofProcess("osinstallersetupd"));
+	assert(t2fixup::isApBoardIdSpoofProcess("osinstallersetup"));
+	assert(t2fixup::isApBoardIdSpoofProcess("installer"));
+	assert(t2fixup::isApBoardIdSpoofProcess("Install macOS Tahoe"));
+	assert(t2fixup::isApBoardIdSpoofProcess("Install macOS Ta"));
 	assert(t2fixup::isApBoardIdSpoofProcess("macOS Update Assistant"));
 	assert(t2fixup::isApBoardIdSpoofProcess("macOS Update Ass"));
 	assert(t2fixup::isApBoardIdSpoofProcess("macOS-Updateassistent"));
+	assert(t2fixup::isApBoardIdSpoofProcess("macOS-Updateassi"));
 	assert(t2fixup::isApBoardIdSpoofProcess("softwareupdated"));
 	assert(t2fixup::isApBoardIdSpoofProcess("bootinstalld"));
 	assert(t2fixup::isApBoardIdSpoofProcess("CleanupPreparePathService"));
@@ -360,7 +368,23 @@ void testApBoardIdPolicy() {
 	assert(t2fixup::isApBoardIdSpoofProcess("cryptexd"));
 	assert(t2fixup::isApBoardIdSpoofProcess("cryptexctl"));
 
-	// Exclusions: firmware/bridgeOS updaters, kernel, diagnostics, unrelated Mobile* daemons.
+	// Exclusions: boot daemons (launchd is handled only inside AppleImage4::_img4_firmware_execute),
+	// firmware/bridgeOS updaters, kernel, installer diagnostics, research tools, and unrelated Mobile* daemons.
+	assert(!t2fixup::isApBoardIdSpoofProcess("launchd"));
+	assert(!t2fixup::isApBoardIdSpoofProcess("launchd_sim"));
+	assert(!t2fixup::isApBoardIdSpoofProcess("com.apple.Mobile"));
+	assert(!t2fixup::isApBoardIdSpoofProcess("com.apple.MobileAsset.DownloadService.Builtin"));
+	assert(!t2fixup::isApBoardIdSpoofProcess("com.apple.MobileAsset.AssetServ"));
+	assert(!t2fixup::isApBoardIdSpoofProcess("com.apple.MobileInstallationHelperService"));
+	assert(!t2fixup::isApBoardIdSpoofProcess("cryptexctl.research"));
+	assert(!t2fixup::isApBoardIdSpoofProcess("cryptexctl.resea"));
+	assert(!t2fixup::isApBoardIdSpoofProcess("installer-core"));
+	assert(!t2fixup::isApBoardIdSpoofProcess("installerauthagent"));
+	assert(!t2fixup::isApBoardIdSpoofProcess("installerauthage"));
+	assert(!t2fixup::isApBoardIdSpoofProcess("installerdiagd"));
+	assert(!t2fixup::isApBoardIdSpoofProcess("installerdiagwatcher"));
+	assert(!t2fixup::isApBoardIdSpoofProcess("installerdiagwat"));
+	assert(!t2fixup::isApBoardIdSpoofProcess("Install macOSFake"));
 	assert(!t2fixup::isApBoardIdSpoofProcess("bridgeosupdated"));
 	assert(!t2fixup::isApBoardIdSpoofProcess("bridgeOSUpdate"));
 	assert(!t2fixup::isApBoardIdSpoofProcess("FirmwareUpdateLauncher"));
@@ -372,7 +396,6 @@ void testApBoardIdPolicy() {
 	assert(!t2fixup::isApBoardIdSpoofProcess("ioreg"));
 	assert(!t2fixup::isApBoardIdSpoofProcess("BridgePatcher"));
 	assert(!t2fixup::isApBoardIdSpoofProcess("PatchCraft-Diagnostics"));
-	assert(!t2fixup::isApBoardIdSpoofProcess("com.apple.MobileAsset.AssetServ"));
 	assert(!t2fixup::isApBoardIdSpoofProcess(""));
 	assert(!t2fixup::isApBoardIdSpoofProcess(nullptr));
 }
@@ -380,9 +403,11 @@ void testApBoardIdPolicy() {
 void testBuildManifestProcessPolicy() {
 	// Stage 2 MSU, installer, Cryptex, and personalization processes must be allowed.
 	assert(t2fixup::isBuildManifestPatchProcess("com.apple.MobileSoftwareUpdate.UpdateBrainService"));
+	assert(t2fixup::isBuildManifestPatchProcess("com.apple.MobileSoftwareUpdate.CleanupPreparePathService"));
+	assert(t2fixup::isBuildManifestPatchProcess("com.apple.MobileSoftwareUpdate.CryptegraftService"));
 	assert(t2fixup::isBuildManifestPatchProcess("com.apple.MobileSoftwareUpdate.U"));
+	assert(t2fixup::isBuildManifestPatchProcess("com.apple.MobileSoftwareUpdate.C"));
 	assert(t2fixup::isBuildManifestPatchProcess("com.apple.NRD.UpdateBrainService"));
-	assert(t2fixup::isBuildManifestPatchProcess("com.apple.Mobile"));
 	assert(t2fixup::isBuildManifestPatchProcess("UpdateBrainService"));
 	assert(t2fixup::isBuildManifestPatchProcess("CryptegraftService"));
 	assert(t2fixup::isBuildManifestPatchProcess("cryptegraft"));
@@ -416,11 +441,19 @@ void testBuildManifestProcessPolicy() {
 	assert(!t2fixup::isBuildManifestPatchProcess("InstallAssistant"));
 	assert(!t2fixup::isBuildManifestPatchProcess("startosinstall"));
 	assert(!t2fixup::isBuildManifestPatchProcess("installer"));
+	assert(!t2fixup::isBuildManifestPatchProcess("installer-core"));
+	assert(!t2fixup::isBuildManifestPatchProcess("installerauthagent"));
+	assert(!t2fixup::isBuildManifestPatchProcess("installerdiagd"));
+	assert(!t2fixup::isBuildManifestPatchProcess("installerdiagwatcher"));
+	assert(!t2fixup::isBuildManifestPatchProcess("cryptexctl.research"));
 	assert(!t2fixup::isBuildManifestPatchProcess("softwareupdated"));
 	assert(!t2fixup::isBuildManifestPatchProcess("bsdtar"));
 	assert(!t2fixup::isBuildManifestPatchProcess("ditto"));
 	assert(!t2fixup::isBuildManifestPatchProcess("mobileassetd"));
+	assert(!t2fixup::isBuildManifestPatchProcess("com.apple.Mobile"));
+	assert(!t2fixup::isBuildManifestPatchProcess("com.apple.MobileAsset.DownloadService.Builtin"));
 	assert(!t2fixup::isBuildManifestPatchProcess("com.apple.MobileAsset.AssetServ"));
+	assert(!t2fixup::isBuildManifestPatchProcess("com.apple.MobileInstallationHelperService"));
 	assert(!t2fixup::isBuildManifestPatchProcess("bridgeosupdated"));
 	assert(!t2fixup::isBuildManifestPatchProcess("bridgeOSUpdate"));
 	assert(!t2fixup::isBuildManifestPatchProcess("FirmwareUpdateLauncher"));

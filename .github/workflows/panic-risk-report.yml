@@ -1,0 +1,146 @@
+name: Panic-Risk PR Comment
+
+# Posts the result of "Panic-Risk & Process-Spoof Check" on the pull request as
+# one sticky comment. It runs as workflow_run because a pull_request run from a
+# fork only gets a read-only token and can't comment.
+#
+# Never checks out or runs PR code. The artifact was produced by a run that
+# compiled PR code, so it's treated as untrusted data: the PR number is looked
+# up from the API by the run's head SHA (the artifact's copy is only used if
+# it matches), and every value is escaped before it goes into the comment.
+
+on:
+  # zizmor: ignore[dangerous-triggers] only reads the result artifact as data; never checks out or runs PR code
+  workflow_run:
+    workflows: ["Panic-Risk & Process-Spoof Check"]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: panic-risk-report
+  cancel-in-progress: false
+
+jobs:
+  comment:
+    name: Comment on pull request
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion != 'cancelled' &&
+      github.event.workflow_run.conclusion != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - name: Download result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name panic-risk-check --dir "$RUNNER_TEMP/result" || echo "::warning::No result to download"
+
+      - name: Update PR comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        shell: python3 -I {0}
+        run: |
+          import json, os, re, subprocess
+          from pathlib import Path
+
+          MARKER = "<!-- panic-risk-pr-comment -->"
+          MAX = 100
+          repo, head_sha = os.environ["GITHUB_REPOSITORY"], os.environ["HEAD_SHA"]
+          run_url = f"{os.environ['GITHUB_SERVER_URL']}/{repo}/actions/runs/{os.environ['RUN_ID']}"
+          result_dir = Path(os.environ["RUNNER_TEMP"]) / "result"
+
+          def gh(*args, data=None):
+              return subprocess.run(["gh", *args], input=data, text=True, capture_output=True, check=True).stdout
+
+          # Find the PR from the API, not from the artifact.
+          pulls = json.loads(gh("api", "--paginate", "--slurp", f"repos/{repo}/pulls?state=open&per_page=100"))
+          candidates = [p["number"] for page in pulls for p in page if p["head"]["sha"] == head_sha]
+          try:
+              claimed = int((result_dir / "pr-number").read_text(encoding="utf-8").strip())
+          except (OSError, ValueError):
+              claimed = None
+          if claimed in candidates:
+              pr = claimed
+          elif len(candidates) == 1:
+              pr = candidates[0]
+          else:
+              print(f"No unambiguous open PR for {head_sha} (found {candidates}) - nothing to comment on")
+              raise SystemExit(0)
+
+          try:
+              result = json.loads((result_dir / "result.json").read_text(encoding="utf-8"))
+              if not isinstance(result, dict):
+                  raise ValueError
+          except (OSError, ValueError):
+              result = None
+
+          def items(key):
+              raw = (result or {}).get(key)
+              if not isinstance(raw, list):
+                  return []
+              return [
+                  p for p in raw
+                  if isinstance(p, dict) and all(isinstance(p.get(k), str) for k in ("rule", "subject", "message"))
+              ]
+
+          def esc(s):
+              s = re.sub(r"[\x00-\x1f\x7f]", " ", str(s))[:300]
+              s = re.sub(r"[&|`<>[\]\\]", lambda m: f"&#{ord(m.group(0))};", s)
+              return s.replace("@", "@\u200b")
+
+          def table(rows):
+              t = "| Rule | Where | Problem |\n|---|---|---|\n"
+              t += "\n".join(f"| <code>{esc(p['rule'])}</code> | <code>{esc(p['subject'])}</code> | {esc(p['message'])} |" for p in rows[:MAX])
+              if len(rows) > MAX:
+                  t += f"\n\n…and {len(rows) - MAX} more - see the [run log]({run_url})."
+              return t + "\n"
+
+          conclusion = os.environ["CONCLUSION"]
+          raw_fatal = (result or {}).get("fatal")
+          if result is None:
+              fatal = f"no result was produced (check: {conclusion})"
+          elif raw_fatal:
+              fatal = str(raw_fatal)
+          else:
+              fatal = None
+          new, known = items("new"), items("known")
+          if not fatal and not new and conclusion != "success":
+              fatal = f"check finished with {conclusion} without reporting problems"
+          clean = not fatal and not new and not known
+
+          comments = json.loads(gh("api", "--paginate", "--slurp", f"repos/{repo}/issues/{pr}/comments?per_page=100"))
+          existing = next((c for page in comments for c in page
+                           if (c.get("user") or {}).get("login") == "github-actions[bot]"
+                           and MARKER in (c.get("body") or "")), None)
+
+          if clean and not existing:
+              print("No problems and no earlier comment - nothing to post")
+              raise SystemExit(0)
+
+          body = f"{MARKER}\n## Panic-risk & process-spoof check\n\nResult for {head_sha[:7]}, [run]({run_url}).\n\n"
+          if fatal:
+              body += f"### ❌ The check could not run\n\n<code>{esc(fatal)}</code>\n\n"
+          if new:
+              body += f"### ❌ {len(new)} new problem(s) in this PR\n\nThese fail the check.\n\n" + table(new) + "\n"
+          if known:
+              body += (f"### ⚠️ {len(known)} problem(s) already on `main`\n\n"
+                       "Not caused by this PR and they don't fail it, but they're still there "
+                       "(see the open \"Panic-risk check: problems on main\" issue).\n\n" + table(known))
+          if clean:
+              body += "### ✅ No panic or process-spoofing risks found.\n"
+          body = body[:64000]
+
+          if existing:
+              gh("api", "-X", "PATCH", f"repos/{repo}/issues/comments/{existing['id']}", "-F", "body=@-", data=body)
+          else:
+              gh("api", "-X", "POST", f"repos/{repo}/issues/{pr}/comments", "-F", "body=@-", data=body)

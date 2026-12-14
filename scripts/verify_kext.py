@@ -55,8 +55,10 @@ BOOT_ARGS = [
     "t2tahoe-board",
 ]
 
+# Legacy bypass / deprecated hook strings that must never reappear in the kext.
+# AppleImage4::_img4_firmware_execute is observed read-only for thread-scoped
+# down-level Cryptex BORD evaluation, without bypassing image4_trust validation.
 FORBIDDEN_STRINGS = [
-    b"AppleImage4",
     b"image4_trust",
     b"_vnode_lookupat",
     b"_vnode_lookup\0",

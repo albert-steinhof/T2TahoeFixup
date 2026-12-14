@@ -16,6 +16,8 @@ const char *kextPathEfiNvram =
 	"/System/Library/Extensions/AppleEFIRuntime.kext/Contents/PlugIns/AppleEFINVRAM.kext/Contents/MacOS/AppleEFINVRAM";
 const char *kextPathWlanCore =
 	"/System/Library/Extensions/AppleBCMWLANCoreMac.kext/Contents/MacOS/AppleBCMWLANCoreMac";
+const char *kextPathImage4 =
+	"/System/Library/Extensions/AppleImage4.kext/Contents/MacOS/AppleImage4";
 
 KernelPatcher::KextInfo kextList[] = {
 	{
@@ -42,18 +44,30 @@ KernelPatcher::KextInfo kextList[] = {
 		{},
 		KernelPatcher::KextInfo::Unloaded
 	},
+	{
+		"com.apple.security.AppleImage4",
+		&kextPathImage4,
+		1,
+		{true, false, false, false, false, false},
+		{},
+		KernelPatcher::KextInfo::Unloaded
+	},
 };
 
 void processKernel(KernelPatcher &patcher) {
 	if (getKernelVersion() < KernelVersion::Tahoe) {
 		t2fixup::state.isDormant = true;
+		kextList[1].switchOff();
 		kextList[2].switchOff();
+		kextList[3].switchOff();
 		return;
 	}
 
 	t2fixup::checkNativeSupport();
 	if (t2fixup::state.isNativeSupported) {
+		kextList[1].switchOff();
 		kextList[2].switchOff();
+		kextList[3].switchOff();
 		SYSLOG("t2fixup", "Native model officially Tahoe-supported; skipping all hooks");
 		return;
 	}
@@ -61,9 +75,16 @@ void processKernel(KernelPatcher &patcher) {
 	t2fixup::hookAcmSymbols(patcher, KernelPatcher::KernelID);
 
 	if (t2fixup::state.isDormant) {
+		kextList[1].switchOff();
 		kextList[2].switchOff();
+		kextList[3].switchOff();
 		SYSLOG("t2fixup", "Staying dormant; sysctl and VFS hooks disabled");
 		return;
+	}
+
+	if (t2fixup::state.noApBoardFix) {
+		kextList[1].switchOff();
+		kextList[3].switchOff();
 	}
 
 	if (!t2fixup::state.isDroppedWifiModel || t2fixup::state.noBtCoexFix) {
@@ -74,11 +95,14 @@ void processKernel(KernelPatcher &patcher) {
 	}
 
 	if (!t2fixup::installSysctlHooks(patcher)) {
+		kextList[1].switchOff();
 		kextList[2].switchOff();
+		kextList[3].switchOff();
 		return;
 	}
 
 	t2fixup::installNvramHooks(patcher);
+	t2fixup::hookImage4Symbols(patcher, KernelPatcher::KernelID);
 	t2fixup::injectDeviceTreeProperties();
 	t2fixup::injectIOServiceProperties();
 	t2fixup::installVfsHooks(patcher);
@@ -105,6 +129,8 @@ void onKextLoad(void *, KernelPatcher &patcher, size_t index, mach_vm_address_t 
 	else if (index == kextList[2].loadIndex && !t2fixup::state.isDormant &&
 	         t2fixup::state.isDroppedWifiModel && !t2fixup::state.noBtCoexFix)
 		t2fixup::hookWlanBtCoexSymbols(patcher, index, address, size);
+	else if (index == kextList[3].loadIndex && !t2fixup::state.isDormant && !t2fixup::state.noApBoardFix)
+		t2fixup::hookImage4Symbols(patcher, index, address, size);
 }
 
 #ifndef T2_BUILD_TAG
