@@ -14,6 +14,14 @@ Checks:
                           isBuildManifestPatchProcess() in full, 32-char p_name, or
                           16-char p_comm form.
   missing-spoof-target    verify core Stage 2 MSU/Cryptex processes still match.
+  msu-source-manifest-patched
+                          incremental (delta) updates check the SHA-256 of the
+                          installed system's BuildManifest.plist (the copy under
+                          softwareupdate.*/source/) before they apply. The kext
+                          patches BuildManifest.plist for UpdateBrainService, so
+                          ensureManifestPatched() must skip these paths through
+                          isHashVerifiedManifestPath() (src/t2_manifest.cpp),
+                          or the update fails with MSU_ERR_CONTENT_HASHES (21).
 
 Usage:
   check_panic_risks.py --root DIR [--baseline DIR] [--json OUT] [--summary OUT.md]
@@ -87,6 +95,31 @@ MUST_MATCH_APBOARD_PROCESSES = (
     "bootinstalld",
     "ramrod",
 )
+
+# BuildManifest.plist copies that MobileSoftwareUpdate hash-checks before an
+# incremental update. The first one is from a failed 25G342 -> 25G429 update on a
+# Macmini8,1 ("SHA-256 mismatch for <path>", MSU_ERR_CONTENT_HASHES (21)); the
+# second is the Recovery mount form used in tests/test_manifest.cpp.
+HASH_VERIFIED_MANIFEST_PATHS = (
+    "/System/Volumes/Update/softwareupdate.4007.wtDvSK/source/boot/BuildManifest.plist",
+    "/Volumes/Update/softwareupdate.304/source/boot/BuildManifest.plist",
+)
+HASH_GUARD = "isHashVerifiedManifestPath"
+
+HASH_GUARD_HARNESS = r"""
+#include "t2_manifest.hpp"
+#include <cstdio>
+#include <cstring>
+
+int main() {
+    char line[1024];
+    while (std::fgets(line, sizeof(line), stdin)) {
+        line[std::strcspn(line, "\r\n")] = '\0';
+        std::printf("%d %s\n", t2fixup::isHashVerifiedManifestPath(line) ? 1 : 0, line);
+    }
+    return 0;
+}
+"""
 
 PROCMATCH_HARNESS = r"""
 #include "t2_manifest.hpp"
@@ -193,20 +226,23 @@ def _find_cxx() -> str:
     raise RuntimeError("no C++ compiler (clang++ or g++) found")
 
 
+def _build_harness(src_dir: Path, td_path: Path, name: str, code: str) -> subprocess.CompletedProcess:
+    harness_cpp = td_path / f"{name}.cpp"
+    harness_cpp.write_text(code, encoding="utf-8")
+    cmd = [_find_cxx(), "-std=c++17", "-O1", f"-I{src_dir}", str(src_dir / "t2_manifest.cpp"), str(harness_cpp),
+           "-o", str(td_path / name)]
+    return subprocess.run(cmd, text=True, capture_output=True, check=False)
+
+
 def _check_process_matching(src_dir: Path) -> list[dict[str, str]]:
     manifest_cpp = src_dir / "t2_manifest.cpp"
     if not manifest_cpp.is_file():
         return [{"rule": "source-unreadable", "subject": "src/t2_manifest.cpp", "message": "file missing"}]
 
-    cxx = _find_cxx()
     with tempfile.TemporaryDirectory() as td:
         td_path = Path(td)
-        harness_cpp = td_path / "procmatch.cpp"
         harness_bin = td_path / "procmatch"
-        harness_cpp.write_text(PROCMATCH_HARNESS, encoding="utf-8")
-
-        cmd = [cxx, "-std=c++17", "-O1", f"-I{src_dir}", str(manifest_cpp), str(harness_cpp), "-o", str(harness_bin)]
-        comp = subprocess.run(cmd, text=True, capture_output=True)
+        comp = _build_harness(src_dir, td_path, "procmatch", PROCMATCH_HARNESS)
         if comp.returncode != 0:
             raise RuntimeError(f"compiling process-match harness failed: {comp.stderr.strip()[:400]}")
 
@@ -250,6 +286,49 @@ def _check_process_matching(src_dir: Path) -> list[dict[str, str]]:
     return problems
 
 
+def _check_hash_verified_manifest(src_dir: Path) -> list[dict[str, str]]:
+    vfs_cpp = src_dir / "t2_vfs.cpp"
+    if not vfs_cpp.is_file():
+        return [{"rule": "source-unreadable", "subject": "src/t2_vfs.cpp", "message": "file missing"}]
+    text = _strip_comments(vfs_cpp.read_text(encoding="utf-8"))
+    match = re.search(r"\bbool\s+ensureManifestPatched\s*\([^)]*\)\s*\{", text)
+    if not match:
+        return [{"rule": "source-unreadable", "subject": "ensureManifestPatched", "message": "function not found in src/t2_vfs.cpp"}]
+    body = _extract_brace_block(text, match.end() - 1)
+    guard = re.search(rf"\b{HASH_GUARD}\s*\(", body)
+    patch = body.find("autoPatchBuildManifest(")
+    if not guard or (patch >= 0 and guard.start() > patch):
+        return [{
+            "rule": "msu-source-manifest-patched",
+            "subject": "ensureManifestPatched",
+            "message": (
+                "patches every BuildManifest.plist UpdateBrainService opens, including the installed system's copy under "
+                "softwareupdate.*/source/ that incremental updates hash-check, so they fail with MSU_ERR_CONTENT_HASHES (21) "
+                f"(\"SHA-256 mismatch for .../source/boot/BuildManifest.plist\"). Call {HASH_GUARD}(targetPath) "
+                "before autoPatchBuildManifest() and skip those paths"
+            ),
+        }]
+
+    with tempfile.TemporaryDirectory() as td:
+        td_path = Path(td)
+        comp = _build_harness(src_dir, td_path, "hashguard", HASH_GUARD_HARNESS)
+        if comp.returncode != 0:
+            return [{
+                "rule": "msu-source-manifest-patched",
+                "subject": HASH_GUARD,
+                "message": f"must be a pure function declared in t2_manifest.hpp and defined in t2_manifest.cpp so it can be "
+                           f"tested on the host; building it failed: {comp.stderr.strip()[:300]}",
+            }]
+        run = subprocess.run([str(td_path / "hashguard")], input="\n".join(HASH_VERIFIED_MANIFEST_PATHS) + "\n",
+                             text=True, capture_output=True, check=True)
+    skipped = {line.split(" ", 1)[1] for line in run.stdout.splitlines() if line.startswith("1 ")}
+    return [{
+        "rule": "msu-source-manifest-patched",
+        "subject": path,
+        "message": f"{HASH_GUARD}() returns false, so the kext patches a BuildManifest.plist that incremental updates hash-check",
+    } for path in HASH_VERIFIED_MANIFEST_PATHS if path not in skipped]
+
+
 def run_tree(root: Path) -> dict:
     src_dir = root / "src"
     if not src_dir.is_dir():
@@ -259,6 +338,7 @@ def run_tree(root: Path) -> dict:
             _check_policy_gate(src_dir)
             + _check_forbidden_symbols(src_dir)
             + _check_process_matching(src_dir)
+            + _check_hash_verified_manifest(src_dir)
         )
     except Exception as error:
         return {"fatal": str(error), "problems": []}
