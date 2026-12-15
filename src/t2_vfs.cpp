@@ -538,6 +538,11 @@ __attribute__((noinline)) bool ensureManifestPatched(const char *rawPath, vnode_
 		return false;
 
 	if (rawPath[0] == '/') {
+		if (isHashVerifiedManifestPath(rawPath)) {
+			SYSLOG_COND(state.isDebug, "t2fixup",
+			            "ensureManifestPatched: skipping hash-verified manifest %s", rawPath);
+			return false;
+		}
 		if (const char *shadowPath = findShadowPathForSource(rawPath)) {
 			if (outShadowPath)
 				*outShadowPath = shadowPath;
@@ -562,6 +567,11 @@ __attribute__((noinline)) bool ensureManifestPatched(const char *rawPath, vnode_
 
 	if (isShadowManifestPath(targetPath))
 		return false;
+	if (isHashVerifiedManifestPath(targetPath)) {
+		SYSLOG_COND(state.isDebug, "t2fixup",
+		            "ensureManifestPatched: skipping hash-verified manifest %s", targetPath);
+		return false;
+	}
 
 	if (const char *shadowPath = findShadowPathForSource(targetPath)) {
 		if (outShadowPath)
@@ -591,9 +601,21 @@ __attribute__((noinline)) bool ensureManifestPatched(const char *rawPath, vnode_
 
 	bool result = false;
 	if (vnode_vtype(vp) == VREG) {
-		mount_t mp = vnode_mount(vp);
-		bool allowInPlace = ((openMode & FWRITE) != 0) && (!mp || ((vfs_flags(mp) & MNT_RDONLY) == 0));
-		result = autoPatchBuildManifest(vp, kctx, targetPath, allowInPlace, outShadowPath);
+		sResolveDirBuf[0] = '\0';
+		int realPathLen = static_cast<int>(sizeof(sResolveDirBuf));
+		bool skipResolved = (vn_getpath(vp, sResolveDirBuf, &realPathLen) == 0 &&
+		                     sResolveDirBuf[0] == '/' &&
+		                     (isShadowManifestPath(sResolveDirBuf) ||
+		                      isHashVerifiedManifestPath(sResolveDirBuf)));
+		if (skipResolved) {
+			SYSLOG_COND(state.isDebug, "t2fixup",
+			            "ensureManifestPatched: skipping resolved hash-verified manifest %s -> %s",
+			            targetPath, sResolveDirBuf);
+		} else {
+			mount_t mp = vnode_mount(vp);
+			bool allowInPlace = ((openMode & FWRITE) != 0) && (!mp || ((vfs_flags(mp) & MNT_RDONLY) == 0));
+			result = autoPatchBuildManifest(vp, kctx, targetPath, allowInPlace, outShadowPath);
+		}
 	}
 	vnode_close(vp, openMode, kctx);
 	return result;

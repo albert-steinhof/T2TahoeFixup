@@ -662,6 +662,126 @@ bool isShadowManifestPath(const char *path) {
 	return false;
 }
 
+bool isHashVerifiedManifestPath(const char *path) {
+	if (!path || path[0] == '\0')
+		return false;
+
+	auto isSoftwareUpdateDir = [](const char *comp, size_t len) -> bool {
+		constexpr char kPrefix[] = "softwareupdate.";
+		constexpr size_t kPrefixLen = sizeof(kPrefix) - 1;
+		return len > kPrefixLen && iequalsSpan(comp, kPrefixLen, kPrefix, kPrefixLen);
+	};
+
+	// Resolve "." and ".." components into a compact component stack so paths under
+	// MobileSoftwareUpdate's OTA package tree (softwareupdate.*/source/...) and its
+	// backing MobileAsset store (AssetsV2/.../AssetData/...) are never mutated or
+	// shadow-redirected during SHA-256 package verification.
+	struct PathComp {
+		uint32_t start;
+		uint32_t len;
+	};
+	constexpr size_t kMaxPathComps = 48;
+	PathComp comps[kMaxPathComps];
+	size_t count = 0;
+	bool overflowed = false;
+
+	const char *p = path;
+	while (*p != '\0') {
+		while (*p == '/')
+			++p;
+		if (*p == '\0')
+			break;
+
+		const char *start = p;
+		while (*p != '\0' && *p != '/')
+			++p;
+		size_t len = static_cast<size_t>(p - start);
+
+		if (len == 1 && start[0] == '.')
+			continue;
+		if (len == 2 && start[0] == '.' && start[1] == '.') {
+			if (count > 0)
+				--count;
+			continue;
+		}
+
+		size_t startOff = static_cast<size_t>(start - path);
+		if (count < kMaxPathComps && startOff <= UINT32_MAX && len <= UINT32_MAX) {
+			comps[count++] = { static_cast<uint32_t>(startOff), static_cast<uint32_t>(len) };
+		} else {
+			overflowed = true;
+			break;
+		}
+	}
+
+	if (!overflowed) {
+		bool sawAssetsV2 = false;
+		for (size_t i = 0; i < count; ++i) {
+			const char *comp = path + comps[i].start;
+			size_t len = comps[i].len;
+			bool hasChild = (i + 1 < count);
+
+			if (hasChild && i > 0 &&
+			    iequalsSpan(comp, len, "source", 6) &&
+			    isSoftwareUpdateDir(path + comps[i - 1].start, comps[i - 1].len)) {
+				return true;
+			}
+
+			if (hasChild && sawAssetsV2 && iequalsSpan(comp, len, "AssetData", 9))
+				return true;
+
+			if (iequalsSpan(comp, len, "AssetsV2", 8))
+				sawAssetsV2 = true;
+		}
+		return false;
+	}
+
+	auto hasNonDotChild = [](const char *rest) -> bool {
+		const char *q = rest;
+		while (*q != '\0') {
+			while (*q == '/')
+				++q;
+			if (*q == '\0')
+				return false;
+			const char *s = q;
+			while (*q != '\0' && *q != '/')
+				++q;
+			size_t n = static_cast<size_t>(q - s);
+			if (!(n == 1 && s[0] == '.'))
+				return true;
+		}
+		return false;
+	};
+
+	bool sawAssetsV2 = false;
+	bool prevWasSoftwareUpdate = false;
+	p = path;
+	while (*p != '\0') {
+		while (*p == '/')
+			++p;
+		if (*p == '\0')
+			break;
+
+		const char *start = p;
+		while (*p != '\0' && *p != '/')
+			++p;
+		size_t len = static_cast<size_t>(p - start);
+		if (len == 1 && start[0] == '.')
+			continue;
+
+		bool hasChild = hasNonDotChild(p);
+		if (hasChild && prevWasSoftwareUpdate && iequalsSpan(start, len, "source", 6))
+			return true;
+		if (hasChild && sawAssetsV2 && iequalsSpan(start, len, "AssetData", 9))
+			return true;
+
+		prevWasSoftwareUpdate = isSoftwareUpdateDir(start, len);
+		if (iequalsSpan(start, len, "AssetsV2", 8))
+			sawAssetsV2 = true;
+	}
+	return false;
+}
+
 bool formatShadowManifestPath(const char *dir, size_t slotIdx, char *outPath, size_t outSize) {
 	if (!dir || !outPath || outSize < 2 || dir[0] != '/')
 		return false;

@@ -61,10 +61,56 @@ class CheckPanicRisksTest(unittest.TestCase):
         rules = {p["rule"] for p in checker._check_forbidden_symbols(root / "src")}
         self.assertIn("forbidden-bypass-symbol", rules)
 
+    def _replace_hash_guard_impl(self, root: Path, return_expr: str) -> None:
+        cpp = root / "src" / "t2_manifest.cpp"
+        text = cpp.read_text(encoding="utf-8")
+        sig = "bool isHashVerifiedManifestPath(const char *path) {"
+        start = text.index(sig)
+        brace = start + len(sig) - 1
+        body = checker._extract_brace_block(text, brace)
+        self.assertTrue(body)
+        replacement = f"{sig}\n\t(void)path;\n\treturn {return_expr};\n}}"
+        cpp.write_text(text[:start] + replacement + text[brace + len(body) :], encoding="utf-8")
+
+    def test_accepts_repo_hash_verified_manifest_guard(self):
+        self.assertEqual(checker._check_hash_verified_manifest(REPO / "src"), [])
+
+    def test_detects_missing_or_late_hash_verified_manifest_guard(self):
+        root = self._copy_src()
+        vfs = root / "src" / "t2_vfs.cpp"
+        orig = vfs.read_text(encoding="utf-8")
+        vfs.write_text(orig.replace("isHashVerifiedManifestPath", "noopManifestCheck"), encoding="utf-8")
+        problems = checker._check_hash_verified_manifest(root / "src")
+        self.assertEqual({p["rule"] for p in problems}, {"msu-source-manifest-patched"})
+        self.assertEqual({p["subject"] for p in problems}, {"ensureManifestPatched"})
+
+        # Place guard strictly after autoPatchBuildManifest()
+        late_vfs = (
+            orig.replace("isHashVerifiedManifestPath", "noopManifestCheck")
+            .replace(
+                "vnode_close(vp, openMode, kctx);",
+                "if (isHashVerifiedManifestPath(targetPath)) return false;\n\tvnode_close(vp, openMode, kctx);",
+                1,
+            )
+        )
+        vfs.write_text(late_vfs, encoding="utf-8")
+        problems = checker._check_hash_verified_manifest(root / "src")
+        self.assertEqual({p["subject"] for p in problems}, {"ensureManifestPatched"})
+
+    def test_detects_broken_hash_guard_return_values(self):
+        root = self._copy_src()
+        self._replace_hash_guard_impl(root, "false")
+        subjects = {p["subject"] for p in checker._check_hash_verified_manifest(root / "src")}
+        self.assertEqual(subjects, set(checker.HASH_VERIFIED_MANIFEST_PATHS))
+
+        self._replace_hash_guard_impl(root, "true")
+        subjects = {p["subject"] for p in checker._check_hash_verified_manifest(root / "src")}
+        self.assertEqual(subjects, set(checker.NON_HASH_VERIFIED_MANIFEST_PATHS))
+
     def test_process_matching_runs_and_reports_findings_cleanly(self):
         res = checker.run_tree(REPO)
         self.assertIsNone(res["fatal"], res)
-        self.assertIsInstance(res["problems"], list)
+        self.assertEqual(res["problems"], [], res)
 
 
 if __name__ == "__main__":
