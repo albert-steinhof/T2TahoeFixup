@@ -206,7 +206,7 @@ test:
 	@mkdir -p $(BUILD_DIR)/test
 	"$(HOST_CXX)" $(HOST_SYSROOT_FLAGS) -std=c++17 -O1 -g -fsanitize=address,undefined -Wall -Wextra -Werror -I$(CURDIR)/src src/t2_manifest.cpp tests/test_manifest.cpp -o $(BUILD_DIR)/test/test_manifest
 	$(BUILD_DIR)/test/test_manifest
-	python3 -m unittest tests/test_build_version.py
+	python3 -m unittest tests/test_build_version.py tests/test_hashstore_generator.py
 
 test-wifi: wifi
 	python3 wifi/scripts/verify_hashstore_abi.py \

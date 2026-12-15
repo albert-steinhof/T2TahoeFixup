@@ -28,6 +28,8 @@
 			<string>org.t2tahoefixup.T2WLANHashstore</string>
 			<key>IOClass</key>
 			<string>T2WLANHashstore</string>
+			<key>IOMatchCategory</key>
+			<string>T2WLANHashstore</string>
 			<key>IOPropertyMatch</key>
 			<dict>
 				<key>consumer-id</key>
@@ -35,6 +37,62 @@
 			</dict>
 			<key>IOProviderClass</key>
 			<string>IOImageLoader</string>
+			<key>T2HashstoreSet</key>
+			<integer>0</integer>
+		</dict>
+		<key>T2WLANHashstoreSet1</key>
+		<dict>
+			<key>CFBundleIdentifier</key>
+			<string>org.t2tahoefixup.T2WLANHashstore</string>
+			<key>IOClass</key>
+			<string>T2WLANHashstore</string>
+			<key>IOMatchCategory</key>
+			<string>T2WLANHashstoreSet1</string>
+			<key>IOPropertyMatch</key>
+			<dict>
+				<key>consumer-id</key>
+				<string>com.apple.driver.AppleBCMWLANCore</string>
+			</dict>
+			<key>IOProviderClass</key>
+			<string>IOImageLoader</string>
+			<key>T2HashstoreSet</key>
+			<integer>1</integer>
+		</dict>
+		<key>T2WLANHashstoreSet2</key>
+		<dict>
+			<key>CFBundleIdentifier</key>
+			<string>org.t2tahoefixup.T2WLANHashstore</string>
+			<key>IOClass</key>
+			<string>T2WLANHashstore</string>
+			<key>IOMatchCategory</key>
+			<string>T2WLANHashstoreSet2</string>
+			<key>IOPropertyMatch</key>
+			<dict>
+				<key>consumer-id</key>
+				<string>com.apple.driver.AppleBCMWLANCore</string>
+			</dict>
+			<key>IOProviderClass</key>
+			<string>IOImageLoader</string>
+			<key>T2HashstoreSet</key>
+			<integer>2</integer>
+		</dict>
+		<key>T2WLANHashstoreSet3</key>
+		<dict>
+			<key>CFBundleIdentifier</key>
+			<string>org.t2tahoefixup.T2WLANHashstore</string>
+			<key>IOClass</key>
+			<string>T2WLANHashstore</string>
+			<key>IOMatchCategory</key>
+			<string>T2WLANHashstoreSet3</string>
+			<key>IOPropertyMatch</key>
+			<dict>
+				<key>consumer-id</key>
+				<string>com.apple.driver.AppleBCMWLANCore</string>
+			</dict>
+			<key>IOProviderClass</key>
+			<string>IOImageLoader</string>
+			<key>T2HashstoreSet</key>
+			<integer>3</integer>
 		</dict>
 	</dict>
 	<key>OSBundleLibraries</key>
