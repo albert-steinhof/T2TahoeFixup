@@ -15,13 +15,13 @@ Checks:
                           16-char p_comm form.
   missing-spoof-target    verify core Stage 2 MSU/Cryptex processes still match.
   msu-source-manifest-patched
-                          incremental (delta) updates check the SHA-256 of the
-                          installed system's BuildManifest.plist (the copy under
-                          softwareupdate.*/source/) before they apply. The kext
-                          patches BuildManifest.plist for UpdateBrainService, so
-                          ensureManifestPatched() must skip these paths through
-                          isHashVerifiedManifestPath() (src/t2_manifest.cpp),
-                          or the update fails with MSU_ERR_CONTENT_HASHES (21).
+                          MobileSoftwareUpdate verifies SHA-256 hashes across
+                          the downloaded OTA package under softwareupdate.*/source/
+                          (and its backing AssetsV2/.../AssetData/ store) before
+                          applying updates. ensureManifestPatched() must skip
+                          those paths via isHashVerifiedManifestPath() before
+                          calling autoPatchBuildManifest(), or prepare fails with
+                          MSU_ERR_CONTENT_HASHES (21).
 
 Usage:
   check_panic_risks.py --root DIR [--baseline DIR] [--json OUT] [--summary OUT.md]
@@ -96,14 +96,19 @@ MUST_MATCH_APBOARD_PROCESSES = (
     "ramrod",
 )
 
-# BuildManifest.plist copies that MobileSoftwareUpdate hash-checks before an
-# incremental update. The first one is from a failed 25G342 -> 25G429 update on a
-# Macmini8,1 ("SHA-256 mismatch for <path>", MSU_ERR_CONTENT_HASHES (21)); the
-# second is the Recovery mount form used in tests/test_manifest.cpp.
+# BuildManifest.plist paths inside downloaded OTA packages that
+# UpdateBrainService SHA-256 verifies before preparing an update.
 HASH_VERIFIED_MANIFEST_PATHS = (
     "/System/Volumes/Update/softwareupdate.4007.wtDvSK/source/boot/BuildManifest.plist",
     "/Volumes/Update/softwareupdate.304/source/boot/BuildManifest.plist",
+    "/System/Library/AssetsV2/com_apple_MobileAsset_MacSoftwareUpdate/ff0440331ed2c6d66de5eab0fb6000864b7fc96e.asset/AssetData/boot/BuildManifest.plist",
 )
+
+NON_HASH_VERIFIED_MANIFEST_PATHS = (
+    "/System/Volumes/Update/softwareupdate.4007.wtDvSK/target/boot/BuildManifest.plist",
+    "/System/Volumes/Preboot/B71F7492-0AF0-4D57-A30A-0A66F7082373/restore/BuildManifest.plist",
+)
+
 HASH_GUARD = "isHashVerifiedManifestPath"
 
 HASH_GUARD_HARNESS = r"""
@@ -115,6 +120,8 @@ int main() {
     char line[1024];
     while (std::fgets(line, sizeof(line), stdin)) {
         line[std::strcspn(line, "\r\n")] = '\0';
+        if (line[0] == '\0')
+            continue;
         std::printf("%d %s\n", t2fixup::isHashVerifiedManifestPath(line) ? 1 : 0, line);
     }
     return 0;
@@ -229,8 +236,16 @@ def _find_cxx() -> str:
 def _build_harness(src_dir: Path, td_path: Path, name: str, code: str) -> subprocess.CompletedProcess:
     harness_cpp = td_path / f"{name}.cpp"
     harness_cpp.write_text(code, encoding="utf-8")
-    cmd = [_find_cxx(), "-std=c++17", "-O1", f"-I{src_dir}", str(src_dir / "t2_manifest.cpp"), str(harness_cpp),
-           "-o", str(td_path / name)]
+    cmd = [
+        _find_cxx(),
+        "-std=c++17",
+        "-O1",
+        f"-I{src_dir}",
+        str(src_dir / "t2_manifest.cpp"),
+        str(harness_cpp),
+        "-o",
+        str(td_path / name),
+    ]
     return subprocess.run(cmd, text=True, capture_output=True, check=False)
 
 
@@ -302,10 +317,10 @@ def _check_hash_verified_manifest(src_dir: Path) -> list[dict[str, str]]:
             "rule": "msu-source-manifest-patched",
             "subject": "ensureManifestPatched",
             "message": (
-                "patches every BuildManifest.plist UpdateBrainService opens, including the installed system's copy under "
-                "softwareupdate.*/source/ that incremental updates hash-check, so they fail with MSU_ERR_CONTENT_HASHES (21) "
-                f"(\"SHA-256 mismatch for .../source/boot/BuildManifest.plist\"). Call {HASH_GUARD}(targetPath) "
-                "before autoPatchBuildManifest() and skip those paths"
+                "patches OTA package BuildManifest.plist files under softwareupdate.*/source/ and "
+                "AssetsV2/.../AssetData/ that UpdateBrainService SHA-256 verifies, failing prepare with "
+                f"MSU_ERR_CONTENT_HASHES (21). Call {HASH_GUARD}() before autoPatchBuildManifest() "
+                "and skip those paths"
             ),
         }]
 
@@ -316,17 +331,37 @@ def _check_hash_verified_manifest(src_dir: Path) -> list[dict[str, str]]:
             return [{
                 "rule": "msu-source-manifest-patched",
                 "subject": HASH_GUARD,
-                "message": f"must be a pure function declared in t2_manifest.hpp and defined in t2_manifest.cpp so it can be "
-                           f"tested on the host; building it failed: {comp.stderr.strip()[:300]}",
+                "message": (
+                    "must be a pure function declared in t2_manifest.hpp and defined in t2_manifest.cpp "
+                    f"so it can be tested on the host; building it failed: {comp.stderr.strip()[:300]}"
+                ),
             }]
-        run = subprocess.run([str(td_path / "hashguard")], input="\n".join(HASH_VERIFIED_MANIFEST_PATHS) + "\n",
-                             text=True, capture_output=True, check=True)
+        all_paths = HASH_VERIFIED_MANIFEST_PATHS + NON_HASH_VERIFIED_MANIFEST_PATHS
+        run = subprocess.run(
+            [str(td_path / "hashguard")],
+            input="\n".join(all_paths) + "\n",
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+
     skipped = {line.split(" ", 1)[1] for line in run.stdout.splitlines() if line.startswith("1 ")}
-    return [{
-        "rule": "msu-source-manifest-patched",
-        "subject": path,
-        "message": f"{HASH_GUARD}() returns false, so the kext patches a BuildManifest.plist that incremental updates hash-check",
-    } for path in HASH_VERIFIED_MANIFEST_PATHS if path not in skipped]
+    problems: list[dict[str, str]] = []
+    for path in HASH_VERIFIED_MANIFEST_PATHS:
+        if path not in skipped:
+            problems.append({
+                "rule": "msu-source-manifest-patched",
+                "subject": path,
+                "message": f"{HASH_GUARD}() returns false, so the kext patches a BuildManifest.plist that MSU hash-verifies",
+            })
+    for path in NON_HASH_VERIFIED_MANIFEST_PATHS:
+        if path in skipped:
+            problems.append({
+                "rule": "msu-source-manifest-patched",
+                "subject": path,
+                "message": f"{HASH_GUARD}() returns true for a non-hash-verified manifest path",
+            })
+    return problems
 
 
 def run_tree(root: Path) -> dict:

@@ -90,8 +90,9 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
 		free(lhs);
 	}
 
-	// 4. Shadow path detection and formatting.
+	// 4. Shadow and hash-verified manifest path detection and formatting.
 	(void)t2fixup::isShadowManifestPath(cstr);
+	(void)t2fixup::isHashVerifiedManifestPath(cstr);
 	char shadowBuf[128] {};
 	size_t slot = data[0];
 	size_t dirIdx = slot % t2fixup::kShadowDirCount;
@@ -124,6 +125,8 @@ int main(int argc, char **argv) {
 		"/",
 		"///a//b///",
 		"/private/var/MobileSoftwareUpdate/BuildManifest_T2.plist",
+		"/System/Volumes/Update/softwareupdate.4007.wtDvSK/source/boot/BuildManifest.plist",
+		"/System/Library/AssetsV2/com_apple_MobileAsset_MacSoftwareUpdate/abc.asset/AssetData/boot/BuildManifest.plist",
 		"94B73556-2197-4702-82A8-3E1337DAFBFB:ApBoardID",
 		"4D1EDE05-38C7-4A6A-9CC6-4BCCA8B38C14:BridgeOSHardwareModel",
 		"/usr/share/firmware/wifi/C-4355__s-C1/hawaii.trx",

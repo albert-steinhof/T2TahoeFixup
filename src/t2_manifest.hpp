@@ -47,6 +47,7 @@ constexpr size_t kShadowDirCount = 3;
 extern const char *const kShadowManifestDirs[kShadowDirCount];
 
 bool isShadowManifestPath(const char *path);
+bool isHashVerifiedManifestPath(const char *path);
 bool formatShadowManifestPath(const char *dir, size_t slotIdx, char *outPath, size_t outSize);
 
 constexpr uint32_t kDefaultTargetApBoardId = 0x3E; // j214kap (MacBookPro16,2)
