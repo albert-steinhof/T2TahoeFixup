@@ -827,6 +827,82 @@ void testVfsNameiAndProcessAliasPolicy() {
 	assert(isVfsManifestAliasProcess("mount_apfs"));
 }
 
+void testHashVerifiedManifestPaths() {
+	using t2fixup::isHashVerifiedManifestPath;
+
+	// MSU OTA package paths hash-checked during UpdateBrainService VERIFY_START.
+	assert(isHashVerifiedManifestPath(
+	    "/System/Volumes/Update/softwareupdate.4007.wtDvSK/source/boot/BuildManifest.plist"));
+	assert(isHashVerifiedManifestPath(
+	    "/System/Volumes/Update/softwareupdate.4087.Yo6nco/source/boot/BuildManifest.plist"));
+	assert(isHashVerifiedManifestPath(
+	    "/Volumes/Update/softwareupdate.304/source/boot/BuildManifest.plist"));
+
+	// Backing MobileAsset AssetsV2/.../AssetData/ paths (including vn_getpath() resolutions).
+	assert(isHashVerifiedManifestPath(
+	    "/System/Library/AssetsV2/com_apple_MobileAsset_MacSoftwareUpdate/"
+	    "ff0440331ed2c6d66de5eab0fb6000864b7fc96e.asset/AssetData/boot/BuildManifest.plist"));
+	assert(isHashVerifiedManifestPath(
+	    "/System/Volumes/Data/System/Library/AssetsV2/com_apple_MobileAsset_MacSoftwareUpdate/"
+	    "ff0440331ed2c6d66de5eab0fb6000864b7fc96e.asset/AssetData/boot/BuildManifest.plist"));
+	assert(isHashVerifiedManifestPath(
+	    "/System/Volumes/Update/MobileAsset/AssetsV2/com_apple_MobileAsset_MacSoftwareUpdate/"
+	    "abc123.asset/AssetData/boot/BuildManifest.plist"));
+	assert(isHashVerifiedManifestPath(
+	    "/System/Library/AssetsV2/com_apple_MobileAsset_MacSplatSoftwareUpdate/"
+	    "def456.asset/AssetData/BuildManifest.plist"));
+
+	// Redundant slashes, dot components, traversal into source/, and APFS case-insensitivity.
+	assert(isHashVerifiedManifestPath(
+	    "/System/Volumes/Update//softwareupdate.4007.wtDvSK///./source//boot/BuildManifest.plist"));
+	assert(isHashVerifiedManifestPath(
+	    "/System/Volumes/Update/softwareupdate.4007.wtDvSK/target/../source/boot/BuildManifest.plist"));
+	assert(isHashVerifiedManifestPath(
+	    "/System/Volumes/Update/SoftwareUpdate.4007.wtDvSK/Source/boot/BuildManifest.plist"));
+	assert(isHashVerifiedManifestPath(
+	    "/System/Library/assetsv2/com_apple_MobileAsset_MacSoftwareUpdate/abc.asset/assetdata/boot/BuildManifest.plist"));
+
+	// Deep path (>48 components) exercising the streaming fallback.
+	char deepPath[256] {};
+	size_t pos = 0;
+	for (int i = 0; i < 52; ++i) {
+		deepPath[pos++] = '/';
+		deepPath[pos++] = 'd';
+	}
+	snprintf(deepPath + pos, sizeof(deepPath) - pos, "/softwareupdate.99/source/boot/BuildManifest.plist");
+	assert(isHashVerifiedManifestPath(deepPath));
+	snprintf(deepPath + pos, sizeof(deepPath) - pos, "/softwareupdate.99/target/boot/BuildManifest.plist");
+	assert(!isHashVerifiedManifestPath(deepPath));
+	snprintf(deepPath + pos, sizeof(deepPath) - pos, "/softwareupdate.99/source/./");
+	assert(!isHashVerifiedManifestPath(deepPath));
+
+	// Non-hash-verified manifests must not be skipped.
+	assert(!isHashVerifiedManifestPath(
+	    "/System/Volumes/Update/softwareupdate.4007.wtDvSK/target/boot/BuildManifest.plist"));
+	assert(!isHashVerifiedManifestPath(
+	    "/System/Volumes/Update/softwareupdate.4087.Yo6nco/preflight/source/boot/BuildManifest.plist"));
+	assert(!isHashVerifiedManifestPath(
+	    "/System/Volumes/Update/softwareupdate.4007.wtDvSK/source/../target/boot/BuildManifest.plist"));
+	assert(!isHashVerifiedManifestPath(
+	    "/System/Volumes/Update/softwareupdate./source/boot/BuildManifest.plist"));
+	assert(!isHashVerifiedManifestPath(
+	    "/System/Volumes/Update/softwareupdate.4007.wtDvSK/source_copy/boot/BuildManifest.plist"));
+	assert(!isHashVerifiedManifestPath(
+	    "/System/Volumes/Update/softwareupdate.4007.wtDvSK/source/"));
+	assert(!isHashVerifiedManifestPath(
+	    "/System/Library/AssetsV2/../AssetData/boot/BuildManifest.plist"));
+	assert(!isHashVerifiedManifestPath(
+	    "/System/Library/AssetsV2/com_apple_MobileAsset_MacSoftwareUpdate/abc.asset/AssetData/"));
+	assert(!isHashVerifiedManifestPath(
+	    "/Volumes/macOS/macOS Install Data/Locked Files/Boot Files/BuildManifest.plist"));
+	assert(!isHashVerifiedManifestPath(
+	    "/System/Volumes/Preboot/B71F7492-0AF0-4D57-A30A-0A66F7082373/restore/BuildManifest.plist"));
+	assert(!isHashVerifiedManifestPath("/private/var/MobileSoftwareUpdate/BuildManifest_T2.plist"));
+	assert(!isHashVerifiedManifestPath("/tmp/BuildManifest.plist"));
+	assert(!isHashVerifiedManifestPath(""));
+	assert(!isHashVerifiedManifestPath(nullptr));
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -842,6 +918,7 @@ int main(int argc, char **argv) {
 	testSecureBootNvramKeyClassification();
 	testSpanAndBufferBoundaries();
 	testVfsNameiAndProcessAliasPolicy();
+	testHashVerifiedManifestPaths();
 	testWifiFirmwareRedirectPolicy();
 	testDroppedWifiModelPolicy();
 	printf("All synthetic manifest tests passed.\n");

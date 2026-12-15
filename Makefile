@@ -1,4 +1,4 @@
-VERSION := 1.1.9
+VERSION := 1.2.0
 PRODUCT := T2TahoeFixup
 LILU_VERSION := 1.7.2
 LILU_SHA256 := e95df95d82e8b151047abf359ecd9c853755c59293e19dfcc3907da8fbd8cf89
@@ -206,7 +206,7 @@ test:
 	@mkdir -p $(BUILD_DIR)/test
 	"$(HOST_CXX)" $(HOST_SYSROOT_FLAGS) -std=c++17 -O1 -g -fsanitize=address,undefined -Wall -Wextra -Werror -I$(CURDIR)/src src/t2_manifest.cpp tests/test_manifest.cpp -o $(BUILD_DIR)/test/test_manifest
 	$(BUILD_DIR)/test/test_manifest
-	python3 -m unittest tests/test_build_version.py
+	python3 -m unittest tests/test_build_version.py tests/test_hashstore_generator.py
 
 test-wifi: wifi
 	python3 wifi/scripts/verify_hashstore_abi.py \

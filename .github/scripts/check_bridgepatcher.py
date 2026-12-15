@@ -361,6 +361,7 @@ def _parse_t2_wifi_data(package_dir: Path) -> dict | None:
     pending_models = _literal("T2_DROPPED_WIFI_PENDING_MODELS", {})
     chip_device_ids = _literal("T2_DROPPED_WIFI_CHIP_DEVICE_IDS", {})
     verified_manifests = _literal("T2_WIFI_VERIFIED_MANIFESTS", {})
+    verified_manifest_revisions = _literal("T2_WIFI_VERIFIED_MANIFEST_REVISIONS", {})
 
     local_root = ""
     system_root = ""
@@ -389,6 +390,7 @@ def _parse_t2_wifi_data(package_dir: Path) -> dict | None:
         "pending_models": pending_models,
         "chip_device_ids": chip_device_ids,
         "verified_manifests": verified_manifests,
+        "verified_manifest_revisions": verified_manifest_revisions,
         "local_root": local_root,
         "system_root": system_root,
     }
@@ -573,18 +575,38 @@ def check(kext: dict, bp: dict) -> list:
                        f"BridgePatcher expects {expected_pci} for {chip}, but T2WLANInjector.kext IONameMatch doesn't include it")
 
         kext_manifests = kext.get("wifi_manifests") or {}
-        for subdir, files in sorted((wifi.get("verified_manifests") or {}).items()):
-            if not isinstance(files, dict):
+
+        def _iter_manifest_files(subdir_val) -> list[dict]:
+            if isinstance(subdir_val, dict):
+                if subdir_val and all(isinstance(v, dict) for v in subdir_val.values()):
+                    return list(subdir_val.values())
+                return [subdir_val]
+            if isinstance(subdir_val, (list, tuple)):
+                return [m for m in subdir_val if isinstance(m, dict)]
+            return []
+
+        seen_manifest_checks: set[tuple[str, str, int]] = set()
+        for manifest_table in (
+            wifi.get("verified_manifests") or {},
+            wifi.get("verified_manifest_revisions") or {},
+        ):
+            if not isinstance(manifest_table, dict):
                 continue
-            for filename, meta in sorted(files.items()):
-                if not (isinstance(meta, (tuple, list)) and len(meta) == 2):
-                    continue
-                relpath = f"{subdir}/{filename}"
-                expected_digest = (str(meta[0]).lower(), int(meta[1]))
-                if expected_digest not in kext_manifests.get(relpath, set()):
-                    report("wifi-manifest-digest", relpath,
-                           f"BridgePatcher verified digest ({expected_digest[0][:12]}..., {expected_digest[1]} B) "
-                           "is missing from wifi/manifests/*.json in T2TahoeFixup")
+            for subdir, subdir_val in sorted(manifest_table.items()):
+                for files in _iter_manifest_files(subdir_val):
+                    for filename, meta in sorted(files.items()):
+                        if not (isinstance(meta, (tuple, list)) and len(meta) == 2):
+                            continue
+                        relpath = f"{subdir}/{filename}"
+                        expected_digest = (str(meta[0]).lower(), int(meta[1]))
+                        check_key = (relpath, expected_digest[0], expected_digest[1])
+                        if check_key in seen_manifest_checks:
+                            continue
+                        seen_manifest_checks.add(check_key)
+                        if expected_digest not in kext_manifests.get(relpath, set()):
+                            report("wifi-manifest-digest", relpath,
+                                   f"BridgePatcher verified digest ({expected_digest[0][:12]}..., {expected_digest[1]} B) "
+                                   "is missing from wifi/manifests/*.json in T2TahoeFixup")
     return problems
 
 
