@@ -1,0 +1,1536 @@
+{
+  "schema": "t2-wlan-hashstore-v1",
+  "count": 255,
+  "entries": [
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-m__m-2.0.txt",
+      "digest": "1d387887f84af47c4dc0dc2b9fcfd464de1b50e30576d159fd8913cf946cd6d8",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-m__m-2.1.txt",
+      "digest": "d8f848d9411425be4d8da6316e4962c968cbe150a541200815ccd682e7817b1a",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-m__m-2.3.txt",
+      "digest": "59649928b660ea1d2bdcb8f5e0ad36b922061beefc9b39e03262db3432a9bd83",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-m__m-2.5.txt",
+      "digest": "d85c05a75bb2c029a98d8cb92d55b92ca32dc7d95f9d2b7ab48f38b6bfe6ba58",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-m__m-3.1.txt",
+      "digest": "88b9c441bd14068a842c28618b55bab60813677e0788acf58c2f0024e4466c8a",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-m__m-3.3.txt",
+      "digest": "7470079b40f78e1255500d3a2090156a52c29b3403ef28f3115d34e71c90c5e2",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-m__m-3.5.txt",
+      "digest": "71c458c5eb683ef7afe4ffddc125347f09496e8017857968b5abfbbd5460a1ab",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-m__m-4.1.txt",
+      "digest": "cec1828fd29e999cec3675a8cea8d5463179ce98e16b6803dc6ce0ca43507a61",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-m__m-4.3.txt",
+      "digest": "bc9a15600c1101d3440b7b4cb91167fa733448697ebec27b80d1183d83662bfb",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-m__m-4.5.txt",
+      "digest": "efd04d3e7e798c390818329f329def8703c14f468a9bea6fca734b1905d487b2",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-u__m-2.0.txt",
+      "digest": "1048cb7387d8e201e7cbcb2b3355d5d2dfa63924a5850755efc62329c5f6d248",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-u__m-2.1.txt",
+      "digest": "305b5701ea7f2398f68e7dc84f334d6109f0f0ab2df50b0101f95c1f2a0de6bc",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-u__m-2.3.txt",
+      "digest": "c7216872dde3e61520b9e8364b13822e4400af97c991d8c29a988895f3d8c455",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-u__m-2.5.txt",
+      "digest": "f10197bf14af726b4f5d96d902d01de7f2697c741b42579e3841992e056a4664",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-u__m-3.1.txt",
+      "digest": "4abf1345ebe6446628feb932c79cf1d89dc67a03427330b282a81ce52332e0e9",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-u__m-3.3.txt",
+      "digest": "ac408df36b2aead28b884e9f0f519c6e5d0b8c16a4ca02ef6d305fb98909ca35",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-u__m-3.5.txt",
+      "digest": "211528c042ef343bc44ea9c9e69b0b8b009fdcf435d5753c804ac4698e62216e",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-u__m-4.1.txt",
+      "digest": "e0e8e90f46577c5f97d269defe7d16085b671ac6bc215df330b08b02419a6c86",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-u__m-4.3.txt",
+      "digest": "7da79c47d34609e31ba32ad1ef605d42cb4781d00a72d2c9da8c4895bdcab91e",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-ID_M-SPPR_V-u__m-4.5.txt",
+      "digest": "9f25d4d0ab5a08a8b9e623e36b34ba8021ad405b9ca5a614c27d77cb27c0c3cd",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-m__m-2.0.txt",
+      "digest": "2274df68661b001af8e07dcc24f8285b033666d502338757d625ea1804232747",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-m__m-2.1.txt",
+      "digest": "79802f047fc62746694b9caa32e1fa6cc19137076f2898376eb9849056e97669",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-m__m-2.3.txt",
+      "digest": "a151b5afa80127cb31f5b6ef468072643c3417ff75f45bad863fa42d36af0efd",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-m__m-2.5.txt",
+      "digest": "c51eb0fdec8bf9a8071d64ae758eb82ceba24467f31c3cd06b8b8dced95a9429",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-m__m-3.1.txt",
+      "digest": "495f9c8cce2d82d41a20dd4d8173138e66c4b8b733f4619f9e5c6362dbd9c04a",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-m__m-3.3.txt",
+      "digest": "6218b70254e59a92dc2f63801d3bd5046b957eed51b866fc563e462e8c5a49b8",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-m__m-3.5.txt",
+      "digest": "bbd096a7e9e6520525f6ca74de05724e48e188a2fd157865d83cf12db04fa2a2",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-m__m-4.1.txt",
+      "digest": "a43bfda7143ba8a752a8597a714f748b2609c1ae57d7be5ce55e9fa06a0965f7",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-m__m-4.3.txt",
+      "digest": "22a507e777a98467a0709a530a38591e5fe6cbcf5d10731cca5f4b0de9dfd12b",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-m__m-4.5.txt",
+      "digest": "2f82a897416710a76d76b242aea43ec356d3331d402e01486ba2545a47d55da9",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-u__m-2.0.txt",
+      "digest": "956d21a386d5b38563483a08948fb47b9f15c01a1f43336cc5b1cfae9ee412d7",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-u__m-2.1.txt",
+      "digest": "be7f18930631e179b8dfcf32348a206c134ee4dd7d4827f599b685f74fcc3f3c",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-u__m-2.3.txt",
+      "digest": "f05418b99155e95d4d20bf1f886dc5f4eb77d9267bde25ab368ead136ff98c44",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-u__m-2.5.txt",
+      "digest": "d25afbaec7b9d796285392239c55ff29162068a0713e82b5379b7ae70f0624ca",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-u__m-3.1.txt",
+      "digest": "56eec122dde2368f097bad3a4425e080820ab2fa6f99fdd8043da267c62304c6",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-u__m-3.3.txt",
+      "digest": "3d7c0ef89acf9d96cb73a01bf7c4f9b0b19c44ca474cc4c6a8ef5e9460acb931",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-u__m-3.5.txt",
+      "digest": "080f0087d38d3e00f32e7edbf74013dc1ea8236e5cac90e77f56807b5e493763",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-u__m-4.1.txt",
+      "digest": "b0e8ac8a9cf640bc3102375d60db592bbd476a6d1808a503b019f75b6ee8f682",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-u__m-4.3.txt",
+      "digest": "b7cc8e83b343765507daf72397a0eba3c4fcd553d110779215fc27c641d3814d",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X0_M-SPPR_V-u__m-4.5.txt",
+      "digest": "8f9961f547667d63c314974dfdd1b14df306e85f75a3dd9ee22149656c8cf502",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-m__m-2.0.txt",
+      "digest": "c2aefaf3739647474f37fd5a69c97140233cdbfac2d8d59ef2582a36c8045e61",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-m__m-2.1.txt",
+      "digest": "9001de52f4ccd22a959693e80786678587263e5eeecbfb95fe796b0baba9a8cb",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-m__m-2.3.txt",
+      "digest": "8ee297b0f1aa0f282783d9c5eb4e645c3ce26ff2cc520d24a8a507d9bac17688",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-m__m-2.5.txt",
+      "digest": "1dc373c8f5ed1a202250364d2bf6c1f5584f1c9149ff4746eb7326735d828a35",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-m__m-3.1.txt",
+      "digest": "ef48e01331d89818ff5b0dbd88c17afb6aeb3cf1fda3bf813b5a41b59c24c9d5",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-m__m-3.3.txt",
+      "digest": "778189d7299107017b61fb773d57196531ab539d9a0c0033fed705ec0f53e489",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-m__m-3.5.txt",
+      "digest": "014c46ef4eb0cd194c9f019330053b88e79071afa2e1f1266b59a92283f3c39b",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-m__m-4.1.txt",
+      "digest": "f6eeb25e59505898b277154e6cc88310994457010614aad7a6fe790528098835",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-m__m-4.3.txt",
+      "digest": "0d30dcf709684e147a8825a5ac8277a8e48f66658d121e354bf746443ff14837",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-m__m-4.5.txt",
+      "digest": "254ddda516bd74fc9ee6697194732e9e0e8b4b250bc5aa32dc2f4394b25b7810",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-u__m-2.0.txt",
+      "digest": "947d6f12087732f96e5a5669c93ab1970453c8689402b89fca56761912b98b33",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-u__m-2.1.txt",
+      "digest": "f45470d46cb6301d5225f41d28f0fd5d9872383c98f6928b5f8613e9159929d2",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-u__m-2.3.txt",
+      "digest": "c5b686496f68aa28c04d1c6270873417c212fcec99dac851b3e6150071848c43",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-u__m-2.5.txt",
+      "digest": "a098465b602d8978448e1e08ec25ae8eef840ad2954b7ccf9aab547481b5c144",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-u__m-3.1.txt",
+      "digest": "7077512fdfdf36c44ad9e97da2ebdc0aa4657980660797aaf0dc7f2a04e241fd",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-u__m-3.3.txt",
+      "digest": "d58984ae783d6bd6d333729179bb4f68bb4d8c3c681038fd148fab7e5ae0b570",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-u__m-3.5.txt",
+      "digest": "1c7713f745df2589ec45ec8cbc1d69303c71deb694e0d436910e18bfaf9e3a25",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-u__m-4.1.txt",
+      "digest": "7c681a15792d44d91ca73d7f4afb492989b871984c577e979473bd3cfeb6842c",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-u__m-4.3.txt",
+      "digest": "b8628197f7d431fcffa929234aad5cb2b3e8e21c4c7a2448afbe2e5fcb817aff",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X2_M-SPPR_V-u__m-4.5.txt",
+      "digest": "7ae2afea1b0f3150154f9cc613094566d3941ae98c8f95bc2b995948c04812c3",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-m__m-2.0.txt",
+      "digest": "72d458557539e7b4e77d932b6694cf34a4427643b3a7d23cbc672897756dc699",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-m__m-2.1.txt",
+      "digest": "012da8b861d2aeec828a054762eaf91ddf68f2355cecbc421c081ba4829ff207",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-m__m-2.3.txt",
+      "digest": "3e0843206064b4585d6631ad0a5aa13ff171b81abf3efc72314f87f67dde948b",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-m__m-2.5.txt",
+      "digest": "77bd77fae0fff2ebbc31cf070fed42a2f08619f5401d7a2d853ba7ed7a1961b2",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-m__m-3.1.txt",
+      "digest": "0b12f93a32997f44a2876df5cfc7781cb8b92c8c7c55dd9a133a91da84455473",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-m__m-3.3.txt",
+      "digest": "35d5e4cfbee6a5707b2ee02887b150c475ab5f88f38cdc72947a76136b6e7046",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-m__m-3.5.txt",
+      "digest": "91936d1d07d3dfd6e10d9695536a8338efc491a05649d256430943662334cced",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-m__m-4.1.txt",
+      "digest": "e5d2b064dd398671fc8c9a34899f8553a65ea90237af7fa3137acdb56e2518eb",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-m__m-4.3.txt",
+      "digest": "e4c0bdcb1dd8a7e295c4572be21ae9d185606792ce927f1c1101cf1443236cca",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-m__m-4.5.txt",
+      "digest": "b7373cf1a24c67d831935315f3ec2b0d5d0e0d19d1ed0cdbd9c0dc0e985ae307",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-u__m-2.0.txt",
+      "digest": "baa971958a455b096485377944a8623398f6461ca2691bb5b71039d9a6baa170",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-u__m-2.1.txt",
+      "digest": "eb16c4693e18ab43ed64a7ebccc84c5b3d3b813114ba63bd079f900147ecd75f",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-u__m-2.3.txt",
+      "digest": "7ee5e8050d7cfd50c89d61f68a8a032523acb7404d9ce7a289b6bfeca08232a4",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-u__m-2.5.txt",
+      "digest": "8cb11317f9025b944b794fe80461f2ab838ad5c5e621fb11a62d1f007a606bd5",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-u__m-3.1.txt",
+      "digest": "5827d87fba21b4338772bf36993bbe949a34f2e24713b3b0895d69ad97bf2f66",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-u__m-3.3.txt",
+      "digest": "6b09417cd5e5cd6f186a996e3c64a13eed5418bd04eb87f7859caec31a064ba9",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-u__m-3.5.txt",
+      "digest": "b024232d0822cfbb93a92c3fc1c903f9dd8cbd23fe5c4a161e039d9010d06eb8",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-u__m-4.1.txt",
+      "digest": "9a056b4c8c3279cab37570182ccaefaef5b672bb52f239c4d01072515a6a1882",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-u__m-4.3.txt",
+      "digest": "8e7a0a3fe29f6cac6a46c951fc646312aa53ae144024932837c3d4e183c86ad1",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji-X3_M-SPPR_V-u__m-4.5.txt",
+      "digest": "f0f00d1264a8c17ea2ab70685ae9957925ac5a780e57ef766127634f097999eb",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-m__m-2.0.txt",
+      "digest": "a581b20cc7c2388c1a509eca386f2cff32a5b81e901b38504672908c293b6c0f",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-m__m-2.1.txt",
+      "digest": "88b7ecb616ffb352e82418cf99b68b6d1291e55b6545e4b1e7ddf50f8047804d",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-m__m-2.3.txt",
+      "digest": "d9cf50af7b63045f30c758cedd54ccf94f93e192d9ceb7a8c1d594cb38360549",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-m__m-2.5.txt",
+      "digest": "fddde3860c3610fac225dc6dc15f14b0f37452cba4302341edee032da892fedd",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-m__m-3.1.txt",
+      "digest": "41ce18485c4b39e2da0834eaa6c599ccb1d5b1dd483b415c8522a08dbb09b401",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-m__m-3.3.txt",
+      "digest": "f4cdea876486a93eeb366006e8713fed693ecb1dc135def4d1395ac143cc7b8b",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-m__m-3.5.txt",
+      "digest": "e4a825ffdd4f4ba900878a6c84794fbd55d6ce2ef8f699c8cf14f91a7d69f2c4",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-m__m-4.1.txt",
+      "digest": "ba9f2e01e6870483add99ec090147bcdd8abe461b8109b986e45193d4a3ccc26",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-m__m-4.3.txt",
+      "digest": "eef71eb2f8e3cb328e596a86ed51b59a447a80ecbbf4cd277e0f40ca84fb215d",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-m__m-4.5.txt",
+      "digest": "66d6cde25341fdb98b310e950c9666cfda7c06d589b570a3421190554f2326f3",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-u__m-2.0.txt",
+      "digest": "0eb71dc43ea8e77b4f39e489a17355817d60fd79ea20306e60053000a90dfe3a",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-u__m-2.1.txt",
+      "digest": "5f14239781731ebc1a6ee9b2bfb7a0bd8baa09eb167e364f7b092a04b4570786",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-u__m-2.3.txt",
+      "digest": "4ada1617d17acac2390c4d3094fb6be79b0738d68f77e781ed203afd3a470ff5",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-u__m-2.5.txt",
+      "digest": "0f2005a04b51bf7e79c9c2f1ea15a0010ae30743fcada85f623742ad9e6cfa13",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-u__m-3.1.txt",
+      "digest": "ceb99c4c6361d9efcae9497a9ce5851935e574ba92e37b7d462b37a128e80576",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-u__m-3.3.txt",
+      "digest": "53f30eb56baa1a5d5c48f75b81ca37f409f98ad7d6d970515f78ba15d22473e2",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-u__m-3.5.txt",
+      "digest": "5eb32e1383e58569dc2722b03f9f295d1f5899cadcc73fa1840fa8f335dc9925",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-u__m-4.1.txt",
+      "digest": "bebfe1470bb14a7537fcc4aec0f5df1cda24e49233cb68300937bac2096f2566",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-u__m-4.3.txt",
+      "digest": "8a16d97a6f4842a909c84cbe507e7b91e0f2518102cc29ff94ded4b49094ed9c",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-fiji_M-SPPR_V-u__m-4.5.txt",
+      "digest": "88b7cb648dd4e3035065757547363876e31942fbf0a4bbaf97e6e55c6dc20e9e",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-m__m-2.0.txt",
+      "digest": "1b62929b05a991321a089c16dfaafa013bdf682bf7aea48dd00feb42f7b3fb80",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-m__m-2.1.txt",
+      "digest": "8e567073ce00e2075a7bd235ff979547cf2e64078b5f37d8b5bd2e02ac01ecf0",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-m__m-2.3.txt",
+      "digest": "e5ab518bb71da65b3b18bdfb1ca946375177a3395b164e0f754d1f996a11a5ec",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-m__m-2.5.txt",
+      "digest": "9f92dc0e588a5588ed4b87176e059855445acfe1fe243f4821c913adb52daed2",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-m__m-3.1.txt",
+      "digest": "8c7647015945382397d6b6f6313b9c1bca890fe250e039c2f1842a394fa3893e",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-m__m-3.3.txt",
+      "digest": "212768fb18ab6f9576b828407e483d13bdaf68428ef935855fa1d6516d0577b2",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-m__m-3.5.txt",
+      "digest": "e68c330946e9cac5251557c3d2957527a639d2e139fd92d4389c50e4baa2df4c",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-m__m-4.1.txt",
+      "digest": "e9ffb85e4595c00d58bc8872cf2a06632a6c85140738aa322ee6422e32aa0c9f",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-m__m-4.3.txt",
+      "digest": "695392d218483e308bc351afa09b2b99c41dd91f1a418237fd6fc5edd77de1df",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-m__m-4.5.txt",
+      "digest": "9dea723da6ab7260923d638a48d381d7f87763feff708b6c6ae7349090ba6b93",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-u__m-2.0.txt",
+      "digest": "ce33d0ce8bd642e0fce542a9a973e95143cbda646c96ead7fb937345bc2a9215",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-u__m-2.1.txt",
+      "digest": "4d02e286da5cdf4fd961c4f7117141cd84dda108e05ffc225b6cf4bdcd624daa",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-u__m-2.3.txt",
+      "digest": "09f65e2a0f3892cb64538cc248fdf344e62571518a3c9dd1d4bc8ed7f297b933",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-u__m-2.5.txt",
+      "digest": "0207002fc7d6244d988cb5226f0951fe50c664a2de10ee8a237a0fa4d0a42e05",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-u__m-3.1.txt",
+      "digest": "24c0d4f8a999fa75a287d261e4ba91f2d0cbb7b28f274e0ca12721cbef8b141e",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-u__m-3.3.txt",
+      "digest": "44f3a40f29ceec0bc49e9e3d3eb9445b4b3dbce8b4348ec1468788e691bb7b4c",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-u__m-3.5.txt",
+      "digest": "ffae7f14fd56f62a0c8721733403cca6de66ad8d68e04930cf28c5eda4c26d1f",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-u__m-4.1.txt",
+      "digest": "7b1ae917c5e3cf9ef15c3cd241223f25cae3f7823350316ad49e1844a05e2c6c",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-u__m-4.3.txt",
+      "digest": "be1fb04da36720c4c14b9d048c7a84395ec3ce6ff939cfadfd58d869034a5986",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-ID_M-SPPR_V-u__m-4.5.txt",
+      "digest": "dd623852b25159b6443e0e2d582d906dcf3301b7aa5c53a7d04c3e9e25d5d766",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-m__m-2.0.txt",
+      "digest": "f3f86cb6f5ad3250551c40e34e38d0ffac0c4dd3e7a6bc2b79d02c89e189065b",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-m__m-2.1.txt",
+      "digest": "6d56d22a0b68e8455d7f4f306b58712a8aaa3921e4353be5d044f07374775210",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-m__m-2.3.txt",
+      "digest": "b73525a4d1bc6adebbfe41aed31378eef01225aaf9fd3ee0fac7b52885748257",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-m__m-2.5.txt",
+      "digest": "18a8d7162a2f885c6eeb42539d2f619afec33eddb17c76b77bc89d73e95a9b56",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-m__m-3.1.txt",
+      "digest": "47635b71abb2a7592d4d25c6f850485e3fa259a6fb07754e37f1e48cfee40ec1",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-m__m-3.3.txt",
+      "digest": "f0e646d57e24984eb3e58e4daacb474f287fb71d3b463f41fba869152633ecae",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-m__m-3.5.txt",
+      "digest": "2a7ed9a2e58ccc7e8ad70d6f73d19c5bc1faebd27f73b7f5e19c69b7c8bcddb5",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-m__m-4.1.txt",
+      "digest": "5680360495f8e4d1201aae2c1c1d07b6d69f8727696c7bac50301ab6d22ad4fd",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-m__m-4.3.txt",
+      "digest": "801948140b0fdd29bd82a52f84c544be83f63c92fb601aab1983ee8a980b728b",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-m__m-4.5.txt",
+      "digest": "4a2c2f7e6505d73d0970e8af78c996ef07d895ff4cb6eedc774039c92f1de39c",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-u__m-2.0.txt",
+      "digest": "7b03e85ff697e35c24741e2b762563c30ff14fd3602366cc343a8103e307ea1a",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-u__m-2.1.txt",
+      "digest": "e8f6521ae7950578543a30963aa5ee331e52cac61d370d24348b0f7396894b0b",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-u__m-2.3.txt",
+      "digest": "607f8c5d990e84b5245924216f9f05c5191d538816089e13ae01e889dd67a045",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-u__m-2.5.txt",
+      "digest": "6418b6066523a22f441eaa99f5e4ead456dc3ab4b7bf1e748d840e6a128eff95",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-u__m-3.1.txt",
+      "digest": "f1c91a63b552ef5f4eb5a45c9aab2a1a8bada9903b871ea030d1525f10d76c23",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-u__m-3.3.txt",
+      "digest": "351de744b3e18376dd8a8ffb87b0ca3d7a4fd4f7317fa11fed8ca35cf0bfdde0",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-u__m-3.5.txt",
+      "digest": "eb510ee5e3d5404154927030b2de230c797599c414203d479e6ea4f1ca0fe5f9",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-u__m-4.1.txt",
+      "digest": "c60f2edf498654cbb229fd5b821622839e6f3b16fd76c196d2ad4ac56d2b24a9",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-u__m-4.3.txt",
+      "digest": "66c4dce24bfb5af1d14db1336de95b70d96a8fc142884a7e14e0fb1e351aac99",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X0_M-SPPR_V-u__m-4.5.txt",
+      "digest": "4b8197ec65dc48dcde8146f9da6d03a71321c43b1aac70b977c7f9f6d81f3fcd",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-m__m-2.0.txt",
+      "digest": "10ba65424617c8597c8f10ffeeee469df92062e89ddd390c288c7168e4b98293",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-m__m-2.1.txt",
+      "digest": "bffbb2e2f54ac2ddd9b2b3759094e1ca18e3bfc22f5d43930864a443a8ac39ea",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-m__m-2.3.txt",
+      "digest": "49c0a6541feaf321933179bfd133b2a242c0a43356786d3f2add782202315906",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-m__m-2.5.txt",
+      "digest": "be21af0c69b95e8b46da311ccee9d69a5e041b8ebba63394336a9ea9c8595420",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-m__m-3.1.txt",
+      "digest": "e5a8430f748333a9363bdecc84950b6ac4e6704d203ecadf83430de595ddda86",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-m__m-3.3.txt",
+      "digest": "d9137913ae0d09fda393988f04c9459636a1fe28b7efc4cde56d4648b5514c8c",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-m__m-3.5.txt",
+      "digest": "736d02f956d64516de0eb3598439c15854123a440ba59609d7380ca9868b9ac6",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-m__m-4.1.txt",
+      "digest": "d915a304902631e29825a47ecdef5dbfd6ccdd2f57781ecbdedad81ad19fa6b2",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-m__m-4.3.txt",
+      "digest": "54bfda2cc1a9b73f967cae03fe43291602d9e32d9283b803f118cdd23cff3e8a",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-m__m-4.5.txt",
+      "digest": "b2a131d6cb71d89dc77479654308d22f90759744d32c2b06250bb1575e27be4b",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-u__m-2.0.txt",
+      "digest": "d9457a7dc303bddae38a0b0b90beb9d027ec8676aef92ec37c46fe73aca0ec15",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-u__m-2.1.txt",
+      "digest": "0e7cd33e786e5c52e6cc2f5f384d019c47d33e26498b48eb533eea583da47c52",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-u__m-2.3.txt",
+      "digest": "76f8b729b2a90c6d34afd807b6c79475f0a86dfc1b3dabb3e2bec44b8ebbed92",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-u__m-2.5.txt",
+      "digest": "08acff6885319ca025d2be9ee513e95d3e728fee97f99fddfb0b16657b94bb87",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-u__m-3.1.txt",
+      "digest": "0bf59ad76f3ee86c4677705aedbbbac732bc3ac7b74b8fbe59d206549c088235",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-u__m-3.3.txt",
+      "digest": "855889f28e40a9d7f6d48d1e708eca9ec472089b54d0d55f5848e255f08a04a9",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-u__m-3.5.txt",
+      "digest": "c0a524ee79f7e05270bef78d86110364d000feba011495876dda908659706df5",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-u__m-4.1.txt",
+      "digest": "7e62c92b4b45ce004f19ca5267b6360c4202bf8fa040455a192105b563b400d5",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-u__m-4.3.txt",
+      "digest": "2235baadc92d795d35c507446d881f297516003ee5c48e4d8a01d0873cf3e2a5",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X2_M-SPPR_V-u__m-4.5.txt",
+      "digest": "c25c465fd4aed1a4fa12aca1d47383f6054d0dbb596b411522680641774a24c1",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-m__m-2.0.txt",
+      "digest": "6b23d01ec29d5faef94384bb7fb4adb5f8508926088752ab39d575425b34e107",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-m__m-2.1.txt",
+      "digest": "0a1644cbf0d8d07760ed330839bd5a977463864a5fa0754405e48ebaa9eadd87",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-m__m-2.3.txt",
+      "digest": "1de40adb338aef1b88d4edcda4fc9aae1face7d258b04c05c295fa722dac6dbe",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-m__m-2.5.txt",
+      "digest": "39e9cf55ace6759f34fc8d7fa5e7fd767820d829ab5373976f63a8df0216b655",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-m__m-3.1.txt",
+      "digest": "884544d02a6459351b606e5b7ebefdd94982e9d1a2b144d71edd1c4be5086bc2",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-m__m-3.3.txt",
+      "digest": "44f0b7f4d12b0808d09b872a48eeeacd63c602905dfd13a9a3e88592db67abdb",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-m__m-3.5.txt",
+      "digest": "53d15b5401c378cc05433d394b57a2779244c0b8df3f78ad8086a79864fde677",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-m__m-4.1.txt",
+      "digest": "e640420e26e9ec26cb8188c842a9a3894f71d6d3c5633cca8245ebac50cf5d7e",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-m__m-4.3.txt",
+      "digest": "48de2e6741b83d62b78269cf7b8c50381e4a9728dc3d31261dfd749df9c652ef",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-m__m-4.5.txt",
+      "digest": "c7e3907ce8947b5c45bf05c2ff277b0e135d33c150de28305451d5c990a63948",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-u__m-2.0.txt",
+      "digest": "c6924353577fde45095720f77f114588faa4b0a51dfeee6be420749c528096ac",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-u__m-2.1.txt",
+      "digest": "8b70e376023d29930283c0634f5ceab5bfdadbb3c080acdc9740793c096f3c6a",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-u__m-2.3.txt",
+      "digest": "4dcfc5789fd3675a59ce11380e48f32b22ef5e3b7a2344ba3fa4f5875ba15909",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-u__m-2.5.txt",
+      "digest": "a38b0858f9ef2131d719b68eb6318f814a19370a309e6265535b2799a2496c1d",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-u__m-3.1.txt",
+      "digest": "940f05f2c297bc2ba78b549e91cdc87add3a2badd2a48093a4c5bf1e5db6f80c",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-u__m-3.3.txt",
+      "digest": "69ebb33a6ef14d52f9a71180996d79839cf6b33f69bdbd6156ffbcacae4ef7c0",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-u__m-3.5.txt",
+      "digest": "58a6ea6ed219c649a1d8917f34694c387bf172174b2b0f73f6a1b47852ea7d84",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-u__m-4.1.txt",
+      "digest": "a0abd286763706d234f2587c504597bcaa6ac7a2e9040d6950be18f2a687ddf5",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-u__m-4.3.txt",
+      "digest": "8a26a5aedfd4592e3471db80586a1097cc20ebd69d7a280d43eeba866669e390",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa-X3_M-SPPR_V-u__m-4.5.txt",
+      "digest": "0edd053b83314bda78020d33dec17ccc06389c95fd4c72f69b69be11929312e6",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-m__m-2.0.txt",
+      "digest": "ca9b6a0f0015529e55f5fec78880d8661ca1fe0a122c03e0f171f20acee57f83",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-m__m-2.1.txt",
+      "digest": "a708b7587e10ef3891f76bffae6a91f6b5e94275c407069225705f9c58a565a4",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-m__m-2.3.txt",
+      "digest": "47071003a2e4b9a196d79fe39f4cbd6c1dfe1a69e8963c136d433516ffdd87eb",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-m__m-2.5.txt",
+      "digest": "f9f0cf522c1f4633e69d219582de161ecdee29eaa15aaf2e9db49bbaef6347a6",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-m__m-3.1.txt",
+      "digest": "8beaf91495a36e6b9cfeda1f72808a072cf8c9ac94b2aa6fb815e57260442118",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-m__m-3.3.txt",
+      "digest": "8e3032fde37cb445eda0d4f7cf44b512100c9c8f957fc518fdc05a203c237853",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-m__m-3.5.txt",
+      "digest": "60d0e8d955a8051e9ad955c39ad492095b42b1fc70377340f9d81f2d86a0a7b8",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-m__m-4.1.txt",
+      "digest": "1d3971165e52122374c074583a0fd938c67c59150660a9bd723bb1a17162ff1b",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-m__m-4.3.txt",
+      "digest": "bfb46fe4b6a0b60346d60aed43b4ab0b94823e323690405cd4c253a86d859f9e",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-m__m-4.5.txt",
+      "digest": "fc47672cb91f460dc64cb9bd220bae9fe1a06d26a7250aeed6aa3ffee7c05410",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-u__m-2.0.txt",
+      "digest": "54cd01cc19c579646e9c9001b8a94764e9f102288436ffc9643a95a0874d710d",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-u__m-2.1.txt",
+      "digest": "3b08894a57c25279e858d49f9800e029b42a7d43214603bbf5c4494769c60a60",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-u__m-2.3.txt",
+      "digest": "7b75b1e39c0abd4d2199aa414566cdec36c4ff0230ac44340a5ce658ffd09962",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-u__m-2.5.txt",
+      "digest": "0703042b18b0c0dd393907e6303b326e79062edb24bb1703d86b46e2fdc2e8ed",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-u__m-3.1.txt",
+      "digest": "b486c8cb3d790c7a3a0316f5f5323ab750c4c942177a3714a4327e80673435b5",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-u__m-3.3.txt",
+      "digest": "69aefd9c76f8728ef299495b0e17f2f22ed8ce87d629a4e0d7067f64efc18175",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-u__m-3.5.txt",
+      "digest": "5358201610c470480a7ddc8e4705fb871c7ce67958ca029974887d493a97da8f",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-u__m-4.1.txt",
+      "digest": "64340538707487883469dceaa37f10bd3d4d55cee08e16ce335b0b359dbd56ee",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-u__m-4.3.txt",
+      "digest": "d768d74820f00e057e168b83a8f6ee037e2c8936b05fb09668217b5f0520a820",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-formosa_M-SPPR_V-u__m-4.5.txt",
+      "digest": "3f8470962a50fb333403b4ecd016be6d9288abff001845ee23ccde1733da96e6",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-tahiti-ID_M-SPPR_V-m__m-3.1.txt",
+      "digest": "078f04994205f29bd8a119a5991adf411d6bfa1aa1969b99af7a5fa4a25ba907",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-tahiti-ID_M-SPPR_V-u__m-3.1.txt",
+      "digest": "6631d2d5a795b911430f22e32d903f4660781cd43a06f228308ebb725964a936",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-tahiti-X0_M-SPPR_V-m__m-3.1.txt",
+      "digest": "d5574066bd9ff454586bc2e4e978b69572e3004b09cb77b8f19f70bfcacdf304",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-tahiti-X0_M-SPPR_V-u__m-3.1.txt",
+      "digest": "8736acb4d2fc1dc6964f9923d9c3e7391d71b6bb5eb109d34ec1fec9fc191a07",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-tahiti-X2_M-SPPR_V-m__m-3.1.txt",
+      "digest": "1e69ccca60fea15fefd8cfbb719efbf1b5ebb86581a3168ca8ce1423893902c0",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-tahiti-X2_M-SPPR_V-u__m-3.1.txt",
+      "digest": "205ea5d7a94aee16dfed48263c2f7e43af867ae61cef837e35a7ca68226f25e5",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-tahiti-X3_M-SPPR_V-m__m-3.1.txt",
+      "digest": "f617c4f41548235518136ae1c6f353d18833f4549fd9a5ebd552c65b77ae232a",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-tahiti-X3_M-SPPR_V-u__m-3.1.txt",
+      "digest": "36bd821d29a7ac2ae8f974e34fba39f41c2b71367315928b1ab34ab26db01dea",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/P-tahiti_M-SPPR_V-m__m-3.1.txt",
+      "digest": "dba50367e1f0146b8eb25ef287eb87b0ecd311e5cfe9cd19c09ffe658e384af5",
+      "sha256": "abee63f633211b1a30b6ac341d09bf7fb60a8774b05f2d6d79d11a6aa27789fc",
+      "size": 5002
+    },
+    {
+      "relpath": "C-4377__s-B3/P-tahiti_M-SPPR_V-u__m-3.1.txt",
+      "digest": "0f3aba901df7e7acd7f7feee839abdaf2b19dbd1db283808a8724f7398fbf481",
+      "sha256": "ecdb0cee44568cb3bc1e19a6dda160076dcefffc0f18882ad88b191b1e7dfd15",
+      "size": 4976
+    },
+    {
+      "relpath": "C-4377__s-B3/fiji-ID.clmb",
+      "digest": "6e66be4f21149fc9186151b2facf727ed222a6bedd79a5c7b7353e8e93c45953",
+      "sha256": "da39118022e54a0837da8502c0c5ad65a14ec82194f4d20620660c5d9b69ae83",
+      "size": 15113
+    },
+    {
+      "relpath": "C-4377__s-B3/fiji-ID.trx",
+      "digest": "6e102a94a747ded976efc0ccf62caea9688b83601983d3aa213c07fe15978e04",
+      "sha256": "d15baeedd285a2611ebf7d83c6df2ea17872cd7217ff4bf46e85d5ab15c09468",
+      "size": 1126578
+    },
+    {
+      "relpath": "C-4377__s-B3/fiji-ID.txcb",
+      "digest": "56eb9ddbd0c9942ccf542d323981615e7c76f32b2343c14c8672d10eac44829b",
+      "sha256": "835a9aa839fa233fbaaef548ff63974814f5c14b03be13147e565c430b2e1b08",
+      "size": 697
+    },
+    {
+      "relpath": "C-4377__s-B3/fiji-X0.clmb",
+      "digest": "8fe4c3796d0274e00d816d43ee01b57d5351120e0d55ee06192188049a4144c8",
+      "sha256": "da39118022e54a0837da8502c0c5ad65a14ec82194f4d20620660c5d9b69ae83",
+      "size": 15113
+    },
+    {
+      "relpath": "C-4377__s-B3/fiji-X0.trx",
+      "digest": "5226dbca592fb41caf6456e2385933ddd4d6711863c8ac7b99a1effd05a22397",
+      "sha256": "d15baeedd285a2611ebf7d83c6df2ea17872cd7217ff4bf46e85d5ab15c09468",
+      "size": 1126578
+    },
+    {
+      "relpath": "C-4377__s-B3/fiji-X0.txcb",
+      "digest": "81537c1e85759b4ee6611a12ee3e38c42688a7da2752c5cf7eae842fc9dc6bb0",
+      "sha256": "835a9aa839fa233fbaaef548ff63974814f5c14b03be13147e565c430b2e1b08",
+      "size": 697
+    },
+    {
+      "relpath": "C-4377__s-B3/fiji-X2.clmb",
+      "digest": "4eefb2b31ec083e170c3dafb038b3b6a276ba90bbbde0e44d5cda0b16049afb7",
+      "sha256": "da39118022e54a0837da8502c0c5ad65a14ec82194f4d20620660c5d9b69ae83",
+      "size": 15113
+    },
+    {
+      "relpath": "C-4377__s-B3/fiji-X2.trx",
+      "digest": "58d21b71dcdb96b94756826a4d61092e0df6b4c94294adc2ad38c1854092c312",
+      "sha256": "d15baeedd285a2611ebf7d83c6df2ea17872cd7217ff4bf46e85d5ab15c09468",
+      "size": 1126578
+    },
+    {
+      "relpath": "C-4377__s-B3/fiji-X2.txcb",
+      "digest": "d2086abde710fd9bbaab4f996782e1d9138d3d0343f6845f1ad334a448b9d39c",
+      "sha256": "835a9aa839fa233fbaaef548ff63974814f5c14b03be13147e565c430b2e1b08",
+      "size": 697
+    },
+    {
+      "relpath": "C-4377__s-B3/fiji-X3.clmb",
+      "digest": "27479c47cd8ce3e354e7f6c7d0f57cbe99061f0e53c9b2fda42c7166192478a6",
+      "sha256": "da39118022e54a0837da8502c0c5ad65a14ec82194f4d20620660c5d9b69ae83",
+      "size": 15113
+    },
+    {
+      "relpath": "C-4377__s-B3/fiji-X3.trx",
+      "digest": "e5e96f1c236b2ad29b7b73a3db6ee5405716c05cddd1cf7d4f1de58f0c59d47d",
+      "sha256": "d15baeedd285a2611ebf7d83c6df2ea17872cd7217ff4bf46e85d5ab15c09468",
+      "size": 1126578
+    },
+    {
+      "relpath": "C-4377__s-B3/fiji-X3.txcb",
+      "digest": "dee57a9edd77dfcd09af4b33dc52f34919c0d7351700677ccd88b3f9e7e32bed",
+      "sha256": "835a9aa839fa233fbaaef548ff63974814f5c14b03be13147e565c430b2e1b08",
+      "size": 697
+    },
+    {
+      "relpath": "C-4377__s-B3/fiji.clmb",
+      "digest": "a33a86779943b5292b41aa8cd73c71111d9d29845d96ecd1124ef3f5266ee991",
+      "sha256": "da39118022e54a0837da8502c0c5ad65a14ec82194f4d20620660c5d9b69ae83",
+      "size": 15113
+    },
+    {
+      "relpath": "C-4377__s-B3/fiji.trx",
+      "digest": "2deb37574b7999747217a2df6c8406d933c2622b09e97616347a599905292fab",
+      "sha256": "d15baeedd285a2611ebf7d83c6df2ea17872cd7217ff4bf46e85d5ab15c09468",
+      "size": 1126578
+    },
+    {
+      "relpath": "C-4377__s-B3/fiji.txcb",
+      "digest": "494c8bd4d38c5efa422f6e7a7bc628087345ae7e9a8ddbc90930d68dcc9b504f",
+      "sha256": "835a9aa839fa233fbaaef548ff63974814f5c14b03be13147e565c430b2e1b08",
+      "size": 697
+    },
+    {
+      "relpath": "C-4377__s-B3/formosa-ID.clmb",
+      "digest": "a861f7f3180a5609c81c5235ca995e3a8d01e13d11943b98de3cebd7d2931668",
+      "sha256": "7f5b619bef9b0c18f5b9a22ba068e5e461605b3c79698db606c50f45be5578f1",
+      "size": 15033
+    },
+    {
+      "relpath": "C-4377__s-B3/formosa-ID.trx",
+      "digest": "def5c0f8a871df881b52150255c84bab18d1532d1c95d31b9957e4c725faadc3",
+      "sha256": "d15baeedd285a2611ebf7d83c6df2ea17872cd7217ff4bf46e85d5ab15c09468",
+      "size": 1126578
+    },
+    {
+      "relpath": "C-4377__s-B3/formosa-ID.txcb",
+      "digest": "b64e3b635e01e467be3d881fc79f985031cf0e8ebb7430541d0163cec91fc656",
+      "sha256": "17d0f7cd21ce1429b3101c7cc71a8809aa181e03aadc770ce53db12cce2e4e40",
+      "size": 697
+    },
+    {
+      "relpath": "C-4377__s-B3/formosa-X0.clmb",
+      "digest": "9ee5c176e8193f4f53906f2e7da8a88a03d420981702439edcadd4f3023733b5",
+      "sha256": "7f5b619bef9b0c18f5b9a22ba068e5e461605b3c79698db606c50f45be5578f1",
+      "size": 15033
+    },
+    {
+      "relpath": "C-4377__s-B3/formosa-X0.trx",
+      "digest": "d54b68dcd391c425b9af27fc149fdb21b6548b92449236b3a84ddc59ad289242",
+      "sha256": "d15baeedd285a2611ebf7d83c6df2ea17872cd7217ff4bf46e85d5ab15c09468",
+      "size": 1126578
+    },
+    {
+      "relpath": "C-4377__s-B3/formosa-X0.txcb",
+      "digest": "32708198c1d7cea0411b10e8df91aea95f7fb5ff989c9d27c1d1c15e8d7e8e71",
+      "sha256": "17d0f7cd21ce1429b3101c7cc71a8809aa181e03aadc770ce53db12cce2e4e40",
+      "size": 697
+    },
+    {
+      "relpath": "C-4377__s-B3/formosa-X2.clmb",
+      "digest": "ab5939bb25471a0337634336dd592b237a8e35789ee7e80b4d8f277f100ff57a",
+      "sha256": "7f5b619bef9b0c18f5b9a22ba068e5e461605b3c79698db606c50f45be5578f1",
+      "size": 15033
+    },
+    {
+      "relpath": "C-4377__s-B3/formosa-X2.trx",
+      "digest": "91bb59a502ffae3ad9ebafeb6c4c78eb1045b278aceda995a696aa55c390f079",
+      "sha256": "d15baeedd285a2611ebf7d83c6df2ea17872cd7217ff4bf46e85d5ab15c09468",
+      "size": 1126578
+    },
+    {
+      "relpath": "C-4377__s-B3/formosa-X2.txcb",
+      "digest": "9ded60a22d83ee3962400977fb6c6adf2aba4e4c65ba7a6d7b6d1b78b9c65822",
+      "sha256": "17d0f7cd21ce1429b3101c7cc71a8809aa181e03aadc770ce53db12cce2e4e40",
+      "size": 697
+    },
+    {
+      "relpath": "C-4377__s-B3/formosa-X3.clmb",
+      "digest": "f19049109dab8e5e8ee9b0568c8157e7b599427af08e50cfb113d71eb1af2e25",
+      "sha256": "7f5b619bef9b0c18f5b9a22ba068e5e461605b3c79698db606c50f45be5578f1",
+      "size": 15033
+    },
+    {
+      "relpath": "C-4377__s-B3/formosa-X3.trx",
+      "digest": "e57600dbad3fcd30b6f9949fd50d2949d82fbb303e546c5d4b70664463bb5062",
+      "sha256": "d15baeedd285a2611ebf7d83c6df2ea17872cd7217ff4bf46e85d5ab15c09468",
+      "size": 1126578
+    },
+    {
+      "relpath": "C-4377__s-B3/formosa-X3.txcb",
+      "digest": "9afce1b857c2da14d416323fee7cba0b8f5d072a1f13edee43fc40cd7dfb864e",
+      "sha256": "17d0f7cd21ce1429b3101c7cc71a8809aa181e03aadc770ce53db12cce2e4e40",
+      "size": 697
+    },
+    {
+      "relpath": "C-4377__s-B3/formosa.clmb",
+      "digest": "6de6ea3f6aca951dea613bd063960262154d15d2f9511c1cb15bc605183faa28",
+      "sha256": "7f5b619bef9b0c18f5b9a22ba068e5e461605b3c79698db606c50f45be5578f1",
+      "size": 15033
+    },
+    {
+      "relpath": "C-4377__s-B3/formosa.trx",
+      "digest": "b6e81507114b24392f65602a3d6aca1ef785026e136fed02abcd00a70341f0bc",
+      "sha256": "d15baeedd285a2611ebf7d83c6df2ea17872cd7217ff4bf46e85d5ab15c09468",
+      "size": 1126578
+    },
+    {
+      "relpath": "C-4377__s-B3/formosa.txcb",
+      "digest": "b257fff492d6cb4ef0539af3eaee5d66c1801c9bdf5d8b9a89f5406bf5a342ea",
+      "sha256": "17d0f7cd21ce1429b3101c7cc71a8809aa181e03aadc770ce53db12cce2e4e40",
+      "size": 697
+    },
+    {
+      "relpath": "C-4377__s-B3/tahiti-ID.clmb",
+      "digest": "2a21883807aa6422b417a2a8e7e8d402f254e85861f04edfe8e4efb53e3d0691",
+      "sha256": "bac08550b113d5a269bdf56d6629c14e10a180a0ed45656ae92b5701ca76e220",
+      "size": 15429
+    },
+    {
+      "relpath": "C-4377__s-B3/tahiti-ID.trx",
+      "digest": "6b7fb019ea671a9a00fe243c089d9b1778de34677e259b46616327e905e03065",
+      "sha256": "d15baeedd285a2611ebf7d83c6df2ea17872cd7217ff4bf46e85d5ab15c09468",
+      "size": 1126578
+    },
+    {
+      "relpath": "C-4377__s-B3/tahiti-ID.txcb",
+      "digest": "752364df2ddb4a97c9f8f37a79892050fa80536ab27f304042dff549044da42e",
+      "sha256": "f4b8eaf1d204fb5e2583ceedc769871836a18cbcde1567e0b058f8a403a3c8a2",
+      "size": 697
+    },
+    {
+      "relpath": "C-4377__s-B3/tahiti-X0.clmb",
+      "digest": "457870c1f22adda0806df9b54a15483f55d34e98c214de2a6d2ffe7f9c1296a6",
+      "sha256": "bac08550b113d5a269bdf56d6629c14e10a180a0ed45656ae92b5701ca76e220",
+      "size": 15429
+    },
+    {
+      "relpath": "C-4377__s-B3/tahiti-X0.trx",
+      "digest": "3746096f5e49e0d3e8a571dd2b9d4915b11475d60e42cccb7f26929b6188e9ae",
+      "sha256": "d15baeedd285a2611ebf7d83c6df2ea17872cd7217ff4bf46e85d5ab15c09468",
+      "size": 1126578
+    },
+    {
+      "relpath": "C-4377__s-B3/tahiti-X0.txcb",
+      "digest": "77fb8c716139fe969db494d98647e10653a5b3ef2cebee20346d7a60ee7a3d4e",
+      "sha256": "f4b8eaf1d204fb5e2583ceedc769871836a18cbcde1567e0b058f8a403a3c8a2",
+      "size": 697
+    },
+    {
+      "relpath": "C-4377__s-B3/tahiti-X2.clmb",
+      "digest": "d1fc1d2e0f1fe1c95c8bac5e13bf6ba2c4093429379f83ef7ee4872d8fc5bcd4",
+      "sha256": "bac08550b113d5a269bdf56d6629c14e10a180a0ed45656ae92b5701ca76e220",
+      "size": 15429
+    },
+    {
+      "relpath": "C-4377__s-B3/tahiti-X2.trx",
+      "digest": "16dbdae37623258bcaec98013fba38187c645afa03f31936ec91ac06b0a0278c",
+      "sha256": "d15baeedd285a2611ebf7d83c6df2ea17872cd7217ff4bf46e85d5ab15c09468",
+      "size": 1126578
+    },
+    {
+      "relpath": "C-4377__s-B3/tahiti-X2.txcb",
+      "digest": "2dd8d0a4248b9900a50f7e274fb0a4882b4411b82240b3cbcb4263989cf42c28",
+      "sha256": "f4b8eaf1d204fb5e2583ceedc769871836a18cbcde1567e0b058f8a403a3c8a2",
+      "size": 697
+    },
+    {
+      "relpath": "C-4377__s-B3/tahiti-X3.clmb",
+      "digest": "2c0e7bb6844e01c7b0493df6cf05ccbd9e93cd286a86a8532349c59fcaf91b43",
+      "sha256": "bac08550b113d5a269bdf56d6629c14e10a180a0ed45656ae92b5701ca76e220",
+      "size": 15429
+    },
+    {
+      "relpath": "C-4377__s-B3/tahiti-X3.trx",
+      "digest": "3a6a1090d1c9b5e772d138ff9268c23b69812157275bcfd3c383120cbdb544a7",
+      "sha256": "d15baeedd285a2611ebf7d83c6df2ea17872cd7217ff4bf46e85d5ab15c09468",
+      "size": 1126578
+    },
+    {
+      "relpath": "C-4377__s-B3/tahiti-X3.txcb",
+      "digest": "b6271d057e61ea7b71623c8dcd0ad4fc0bb11b15122d669330e6b100eeed32e8",
+      "sha256": "f4b8eaf1d204fb5e2583ceedc769871836a18cbcde1567e0b058f8a403a3c8a2",
+      "size": 697
+    },
+    {
+      "relpath": "C-4377__s-B3/tahiti.clmb",
+      "digest": "41a9a6e4f2c1351fd699b7221ec35af6599fce81af60fe66e10d420cd9d17d7a",
+      "sha256": "bac08550b113d5a269bdf56d6629c14e10a180a0ed45656ae92b5701ca76e220",
+      "size": 15429
+    },
+    {
+      "relpath": "C-4377__s-B3/tahiti.trx",
+      "digest": "5937ad257efc5233ae444f9200a4dc048c6edfd2aac52975021cb506a1503f9f",
+      "sha256": "d15baeedd285a2611ebf7d83c6df2ea17872cd7217ff4bf46e85d5ab15c09468",
+      "size": 1126578
+    },
+    {
+      "relpath": "C-4377__s-B3/tahiti.txcb",
+      "digest": "58e7aa1e3f6a15984d652d46c73d3e695315ee43944b8b6b1f7df259f01e5ce2",
+      "sha256": "f4b8eaf1d204fb5e2583ceedc769871836a18cbcde1567e0b058f8a403a3c8a2",
+      "size": 697
+    }
+  ]
+}

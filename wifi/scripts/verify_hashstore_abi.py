@@ -35,10 +35,31 @@ def check_plists(hashstore_plist: pathlib.Path, injector_plist: pathlib.Path) ->
     hs = plistlib.loads(hashstore_plist.read_bytes())
     assert hs["CFBundleIdentifier"] == "org.t2tahoefixup.T2WLANHashstore"
     assert hs["OSBundleLibraries"]["com.apple.driver.IOImageLoader"] == "1.0"
-    pers = hs["IOKitPersonalities"]["T2WLANHashstore"]
-    assert pers["IOClass"] == "T2WLANHashstore"
-    assert pers["IOProviderClass"] == "IOImageLoader"
-    assert pers["IOPropertyMatch"]["consumer-id"] == "com.apple.driver.AppleBCMWLANCore"
+    personalities = hs["IOKitPersonalities"]
+    expected_slots = {
+        "T2WLANHashstore": 0,
+        "T2WLANHashstoreSet1": 1,
+        "T2WLANHashstoreSet2": 2,
+        "T2WLANHashstoreSet3": 3,
+    }
+    assert set(personalities.keys()) == set(expected_slots.keys()), (
+        f"Unexpected T2WLANHashstore personalities: {sorted(personalities.keys())}"
+    )
+    match_categories: set[str] = set()
+    for name, expected_set in expected_slots.items():
+        pers = personalities[name]
+        assert pers["CFBundleIdentifier"] == "org.t2tahoefixup.T2WLANHashstore"
+        assert pers["IOClass"] == "T2WLANHashstore"
+        assert pers["IOProviderClass"] == "IOImageLoader"
+        assert pers["IOPropertyMatch"]["consumer-id"] == "com.apple.driver.AppleBCMWLANCore"
+        cat = pers.get("IOMatchCategory")
+        assert isinstance(cat, str) and cat, f"Missing IOMatchCategory on {name}"
+        assert cat not in match_categories, f"Duplicate IOMatchCategory {cat!r}"
+        match_categories.add(cat)
+        set_idx = pers.get("T2HashstoreSet")
+        assert type(set_idx) is int and set_idx == expected_set, (
+            f"Unexpected T2HashstoreSet on {name}: {set_idx!r}"
+        )
 
     inj = plistlib.loads(injector_plist.read_bytes())
     assert inj["CFBundleIdentifier"] == "org.t2tahoefixup.T2WLANInjector"
