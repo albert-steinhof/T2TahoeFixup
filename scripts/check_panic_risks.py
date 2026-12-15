@@ -14,6 +14,17 @@ Checks:
                           isBuildManifestPatchProcess() in full, 32-char p_name, or
                           16-char p_comm form.
   missing-spoof-target    verify core Stage 2 MSU/Cryptex processes still match.
+  sep-pm-fallback-default the AppleCredentialManager software fallback, which
+                          takes ACM off the SEP manager's power-management
+                          tree, must stay opt-in (-t2acmfallback). On by
+                          default, ACM's SEP traffic is no longer brought down
+                          in step with the SEP at shutdown, sleep or a forced
+                          power-off - the state that ends in SEP request
+                          timeouts on the next boot.
+  sep-pm-hook-ungated     every ACM hook must hand back the original result
+                          when the fallback is off (-t2noacmfix / no
+                          -t2acmfallback), dormant, or on a natively supported
+                          model.
 
 Usage:
   check_panic_risks.py --root DIR [--baseline DIR] [--json OUT] [--summary OUT.md]
@@ -181,6 +192,54 @@ def _check_forbidden_symbols(src_dir: Path) -> list[dict[str, str]]:
     return problems
 
 
+ACM_GATE_FLAGS = ("state.noAcmFix", "state.isDormant", "state.isNativeSupported")
+
+
+def _check_sep_power_management(src_dir: Path) -> list[dict[str, str]]:
+    problems: list[dict[str, str]] = []
+    cfg_path, acm_path = src_dir / "t2_config.cpp", src_dir / "t2_acm.cpp"
+    for path in (cfg_path, acm_path):
+        if not path.is_file():
+            return [{"rule": "source-unreadable", "subject": f"src/{path.name}", "message": "file missing"}]
+
+    cfg = _strip_comments(cfg_path.read_text(encoding="utf-8"))
+    m_assign = re.search(r"\bstate\.noAcmFix\s*=\s*([^;]+);", cfg)
+    if not m_assign:
+        problems.append({"rule": "source-unreadable", "subject": "state.noAcmFix",
+                         "message": "assignment not found in src/t2_config.cpp"})
+    elif not re.match(r"\s*!\s*hasBootFlag\s*\(\s*\"-t2acmfallback\"\s*\)", m_assign.group(1)):
+        problems.append({
+            "rule": "sep-pm-fallback-default",
+            "subject": "state.noAcmFix",
+            "message": "the ACM software fallback is no longer opt-in via -t2acmfallback "
+                       f"(noAcmFix = {m_assign.group(1).strip()}); with it on by default ACM leaves the SEP "
+                       "manager's power-management tree and a shutdown, sleep or forced power-off can leave "
+                       "SEP requests pending into the next boot",
+        })
+
+    acm = _strip_comments(acm_path.read_text(encoding="utf-8"))
+    hooks = re.findall(r"\b(hook[A-Za-z0-9]+)\s*\([^)]*\)\s*\{", acm)
+    hooks = [h for h in dict.fromkeys(hooks) if h != "hookAcmSymbols"]
+    if not hooks:
+        problems.append({"rule": "source-unreadable", "subject": "src/t2_acm.cpp",
+                         "message": "no ACM hook functions found"})
+    for hook in hooks:
+        m_fn = re.search(rf"\b{hook}\s*\([^)]*\)\s*\{{", acm)
+        body = _extract_brace_block(acm, m_fn.end() - 1)
+        m_if = re.search(r"\bif\s*\(([^{]*)\)\s*\{", body)
+        first_block = _extract_brace_block(body, m_if.end() - 1) if m_if else ""
+        missing = [f for f in ACM_GATE_FLAGS if not m_if or f not in m_if.group(1)]
+        if missing or not re.search(r"\breturn\s+org[A-Za-z0-9]+\s*\?", first_block):
+            problems.append({
+                "rule": "sep-pm-hook-ungated",
+                "subject": hook,
+                "message": "doesn't start by returning the original ACM result when "
+                           + (", ".join(missing) if missing else "the fallback is off")
+                           + " - the software fallback would run on Macs that never opted in",
+            })
+    return problems
+
+
 def _name_forms(name: str) -> list[str]:
     return list(dict.fromkeys(form for form in (name, name[:32], name[:16]) if form))
 
@@ -258,6 +317,7 @@ def run_tree(root: Path) -> dict:
         problems = (
             _check_policy_gate(src_dir)
             + _check_forbidden_symbols(src_dir)
+            + _check_sep_power_management(src_dir)
             + _check_process_matching(src_dir)
         )
     except Exception as error:

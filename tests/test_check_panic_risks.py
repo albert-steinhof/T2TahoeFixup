@@ -61,6 +61,28 @@ class CheckPanicRisksTest(unittest.TestCase):
         rules = {p["rule"] for p in checker._check_forbidden_symbols(root / "src")}
         self.assertIn("forbidden-bypass-symbol", rules)
 
+    def test_sep_pm_fallback_stays_opt_in(self):
+        self.assertEqual(checker._check_sep_power_management(REPO / "src"), [])
+        root = self._copy_src()
+        cfg = root / "src" / "t2_config.cpp"
+        cfg.write_text(cfg.read_text(encoding="utf-8").replace(
+            'state.noAcmFix = !hasBootFlag("-t2acmfallback") || hasBootFlag("-t2noacmfix");',
+            'state.noAcmFix = hasBootFlag("-t2noacmfix");'), encoding="utf-8")
+        rules = {p["rule"] for p in checker._check_sep_power_management(root / "src")}
+        self.assertIn("sep-pm-fallback-default", rules)
+
+    def test_sep_pm_hook_must_be_gated(self):
+        root = self._copy_src()
+        acm = root / "src" / "t2_acm.cpp"
+        acm.write_text(acm.read_text(encoding="utf-8").replace(
+            "if (state.isNativeSupported || state.isDormant || state.noAcmFix) {\n"
+            "\t\treturn orgShouldJoinPMtreeOnSEPManager",
+            "if (state.isNativeSupported) {\n"
+            "\t\treturn orgShouldJoinPMtreeOnSEPManager"), encoding="utf-8")
+        subjects = {p["subject"] for p in checker._check_sep_power_management(root / "src")
+                    if p["rule"] == "sep-pm-hook-ungated"}
+        self.assertEqual(subjects, {"hookShouldJoinPMtreeOnSEPManager"})
+
     def test_process_matching_runs_and_reports_findings_cleanly(self):
         res = checker.run_tree(REPO)
         self.assertIsNone(res["fatal"], res)
